@@ -43,6 +43,8 @@
 \setbeamercolor{title}{fg=white}
 \setbeamercolor{footline text}{fg=midgray}
 \hypersetup{colorlinks=true, linkcolor=lmugreen, urlcolor=lmugreen, citecolor=lmugreen}
+\setbeamerfont{itemize/enumerate subbody}{size=\normalsize}
+\setbeamerfont{itemize/enumerate subsubbody}{size=\normalsize}
 
 %----------------------------------------------------------------------------------------
 %	THEME: flat, no gradients, no navigation clutter
@@ -215,8 +217,8 @@ GIST / Master's seminar}
 \begin{itemize}
   \item \textbf{Task:} extract GHG / KPI values from sustainability reports
   \item \textbf{Pipeline:} ClimateXtract (retrieval $\rightarrow$ LLM $\rightarrow$ evaluation)
-  \item \textbf{Models:} gpt-oss-120b, DeepSeek-V4-Flash, gpt-6-luna
-  \item \textbf{Variation:} reasoning effort (GPT-OSS: low / medium / high; DeepSeek: none / high / max; GPT-6 Luna: none)
+  \item \textbf{Models:} gpt-oss-120b, DeepSeek-V4-Flash, GPT-6 Luna
+  \item \textbf{Variation:} reasoning effort (gpt-oss: low / medium / high; DeepSeek: none / high / max; GPT-6 Luna: none)
 \end{itemize}
 \vspace{0.6em}
 \begin{block}{Central questions}
@@ -229,17 +231,17 @@ GIST / Master's seminar}
 \end{frame}
 
 \begin{frame}{Background -- What are reasoning traces?}
-\begin{itemize}
-  \item Reasoning models generate reasoning traces on its way to the final answer (noch Quelle Lee \& Hockenmaier)
-  \item every trace includes the final answer 
+\begin{itemize}\small
+  \item Reasoning models write a reasoning trace on the way to the final answer
+        \hfill {\scriptsize (Lee \& Hockenmaier, 2025)}
+    \item One trace per LLM call (one retrieved page)
 \end{itemize}
-\end{frame}
 
-\begin{frame}{Background -- Example traces}
+\vspace{0.3em}
 \begin{columns}[T]
 
 \begin{column}{0.36\textwidth}
-\begin{block}{GPT-OSS low (46 words)}
+\begin{block}{gpt-oss low (46 words)}
 \scriptsize\itshape
 We need extract total emissions. Text says ``direct and indirect CO$_2$
 emissions in fiscal 2021 were 1,053,000 tons.'' That's total Scope1+2? It's
@@ -249,50 +251,28 @@ values; not given. So none? No other absolute values. So output empty list.
 \end{column}
 
 \begin{column}{0.60\textwidth}
-\begin{block}{GPT-OSS medium (193 words, shortened)}
+\begin{block}{gpt-oss medium (193 words, shortened)}
 \scriptsize\itshape
-We need to extract absolute values for Scope 1, Scope 2 (market-based or
-location-based), Scope 3 from the excerpt. Only values for whole company,
-absolute numbers, not percentages. [\dots]
-We have excerpt: ``The Fujifilm Group's direct and indirect CO$_2$ emissions in
-fiscal 2021 were 1,053,000 tons.'' This seems to be total of direct (Scope 1) +
-indirect (Scope 2?) [\dots] But we need separate values for each scope. [\dots]
-Also later: ``our direct CO$_2$ emissions in fiscal 2021 were reduced by 3\% over
-the fiscal 2019 level''. That's a relative change, not absolute. [\dots]
-The instruction: ``Only extract value referring to Scope 1, Scope 2 or Scope 3
-separately.'' [\dots] So we cannot extract combined total. [\dots]
+We need to extract absolute values for Scope 1, Scope 2, Scope 3 from the
+excerpt. Only values for whole company, absolute numbers, not percentages. [\dots]
+``The Fujifilm Group's direct and indirect CO$_2$ emissions in fiscal 2021 were
+1,053,000 tons.'' This seems to be total of direct (Scope 1) + indirect
+(Scope 2?) [\dots] But we need separate values for each scope. [\dots]
+Later: ``our direct CO$_2$ emissions [\dots] were reduced by 3\%''. That's a
+relative change, not absolute. [\dots] So we cannot extract combined total. [\dots]
 Thus output empty \texttt{KPI\_Entries} array.
 \end{block}
 \end{column}
 
 \end{columns}
 
-\vspace{0.6em}
-\begin{center}
-$\rightarrow$ Same input, same answer -- medium checks more rules before concluding.
+\vspace{0.3em}
+\begin{center}\small
+$\rightarrow$ Same input, same answer; medium checks more rules before concluding.
 \end{center}
 \end{frame}
 %========================================================================================
 \section{Setup}
-
-\begin{frame}{What is a reasoning trace?}
-\begin{block}{Definition}
-Visible reasoning text returned for one LLM call
-(one retrieved page), separate from the final JSON answer.
-\end{block}
-\vspace{0.6em}
-\begin{columns}[T]
-\begin{column}{0.48\textwidth}
-\textbf{Input}\\
-excerpt + extraction prompt
-\end{column}
-\begin{column}{0.48\textwidth}
-\textbf{Output}\\
-1.\ reasoning trace\\
-2.\ structured answer
-\end{column}
-\end{columns}
-\end{frame}
 
 \begin{frame}{Pipeline \& approach}
 \centering
@@ -415,7 +395,7 @@ excerpt + extraction prompt
 \begin{itemize}
   \item Completed runs:
     \begin{itemize}
-        \item gpt-6-luna: reasoning none
+        \item GPT-6 Luna: reasoning none
         \item gpt-oss-120b: reasoning low, medium, high
         \item DeepSeek-V4-Flash-0731: reasoning none, high, max
     \end{itemize}
@@ -440,10 +420,10 @@ excerpt + extraction prompt
 \midrule
 Luna none      & 0.743 & 0.906 & 0.816 \\
 \rowcolor{lmulight!60}
-GPT-OSS low    & 0.758 & 0.762 & 0.760 \\
-GPT-OSS medium & 0.759 & 0.845 & 0.800 \\
+gpt-oss low    & 0.758 & 0.762 & 0.760 \\
+gpt-oss medium & 0.759 & 0.845 & 0.800 \\
 \rowcolor{lmulight!60}
-GPT-OSS high   & 0.707 & 0.820 & 0.759 \\
+gpt-oss high   & 0.707 & 0.820 & 0.759 \\
 DeepSeek none  & 0.719 & \best{0.913} & 0.805 \\
 \rowcolor{lmulight!60}
 DeepSeek high  & \best{0.846} & 0.869 & \best{0.857} \\
@@ -455,13 +435,8 @@ DeepSeek max   & 0.835 & 0.853 & 0.844 \\
 
 \begin{column}{0.36\textwidth}
 \begin{block}{Definitions}
-\footnotesize
-\textbf{TP:} extracted value matches the gold value\\
-\textbf{FP:} extracted value does not match the gold standard\\
-\textbf{FN:} {gold standard exists, no value extracted}\\
-\textbf{TN:} {no gold standard, no extracted value} \\[0.5em]
-\textbf{Precision} $= \frac{TP}{TP+FP}$\\
-\textbf{Recall} $= \frac{TP}{TP+FN}$\\
+\textbf{Precision} $= \dfrac{TP}{TP+FP}$\\
+\textbf{Recall} $= \dfrac{TP}{TP+FN}$\\
 \textbf{F1}: harmonic mean of both
 \end{block}
 \end{column}
@@ -473,13 +448,45 @@ $\rightarrow$ Higher effort does not
 consistently improve F1.
 \end{frame}
 
+
+\begin{frame}{Errors}
+\begin{columns}[c]
+\begin{column}{0.60\textwidth}
+\centering
+\renewcommand{\arraystretch}{1.25}
+\small
+\begin{tabular}{l rr!{\color{lmudark}\vrule width 1.2pt}r}
+\toprule
+\rowcolor{lmugreen}
+\hcell{Model} & \hcell{FP} & \hcell{FN} & \hcell{Total}\\
+\midrule
+Luna none      & 160 & 48 & 208 \\
+\rowcolor{lmulight!60}
+gpt-oss low    & 126 & 123 & 249 \\
+gpt-oss medium & 133 &  77 & 210 \\
+\rowcolor{lmulight!60}
+gpt-oss high   & 166 &  88 & 254 \\
+DeepSeek none  & 179 & \best{44} & 223 \\
+\rowcolor{lmulight!60}
+DeepSeek high  & \best{86} &  71 & \best{157} \\
+DeepSeek max   &  92 &  80 & 172 \\
+\bottomrule
+\end{tabular}
+\end{column}
+
+\begin{column}{0.36\textwidth}
+\begin{block}{Error types}
+\textbf{FP}: extracted value does not match gold\\[0.3em]
+\textbf{FN}: no value extracted
+\end{block}
+\end{column}
+\end{columns}
+
+\end{frame}
+
 \begin{frame}{F1 vs.\ Cost}
 \centering
 \includegraphics[height=0.75\textheight, keepaspectratio]{figures/cost_vs_f1.pdf}
-
-\vspace{0.6em}
-\centering
-$\rightarrow$ Best trade-off: Luna none and DeepSeek high.
 \end{frame}
 
 \iffalse
@@ -500,10 +507,10 @@ $\rightarrow$ Best trade-off: Luna none and DeepSeek high.
 \midrule
 Luna none      &    29 &    - & \best{0.22} &  2.4 & -  \\
 \rowcolor{lmulight!60}
-GPT-OSS low    &    87 &    44 & 0.31 &  1.6  & 4.5 \\
-GPT-OSS medium &   244 &   201 & 0.40 &  2.5 & 16.3 \\
+gpt-oss low    &    87 &    44 & 0.31 &  1.6  & 4.5 \\
+gpt-oss medium &   244 &   201 & 0.40 &  2.5 & 16.3 \\
 \rowcolor{lmulight!60}
-GPT-OSS high   & 1{,}907 & 1{,}861 & 1.40 & 11.1 & 177.4 \\
+gpt-oss high   & 1{,}907 & 1{,}861 & 1.40 & 11.1 & 177.4 \\
 DeepSeek none  &    46 &     - & 0.69 &  \best{1.2} & - \\
 \rowcolor{lmulight!60}
 DeepSeek high  &   820 &   790 & 1.63 & 12.4 & 59.3 \\
@@ -544,8 +551,8 @@ DeepSeek max   & 1{,}266 & 1{,}236 & 2.21 & 34.4 & 92.0 \\
 ]
   \foreach \y/\value/\heading/\detail in {
     0/{0.857}/{DeepSeek high had the highest F1}/{At max effort, F1 fell to 0.844 and the run cost more.},
-    -1.65/{\$0.31}/{GPT-OSS low was the cheapest reasoning run}/{Luna none cost \$0.22 and ran with reasoning effort set to none.},
-    -3.30/{8.2\%}/{GPT-OSS high repeated the prompt most}/{Its median was 761 reasoning tokens per call. DeepSeek max had 1.3\% flagged sentences and a median of 133 tokens.}
+    -1.65/{\$0.31}/{gpt-oss low was the cheapest reasoning run}/{Luna none cost \$0.22 and ran with reasoning effort set to none.},
+    -3.30/{8.2\%}/{gpt-oss high repeated the prompt most}/{Its median was 761 reasoning tokens per call. DeepSeek max had 1.3\% flagged sentences and a median of 133 tokens.}
   } {
     \fill[lmulight!60] (0,\y) rectangle (13.4,\y-1.37);
     \fill[lmugreen] (0,\y) rectangle (0.075,\y-1.37);
@@ -615,8 +622,8 @@ DeepSeek max   & 1{,}266 & 1{,}236 & 2.21 & 34.4 & 92.0 \\
         \draw[lmugreen!16] (\tick,0.05) -- (\tick,4.95);
         \node[below,font=\scriptsize,text=midgray] at (\tick,0) {\tick\%};
       }
-      \foreach \y/\name/\share in {4.5/{GPT-OSS low}/6.8,3.5/{GPT-OSS medium}/18.1,
-        2.5/{GPT-OSS high}/13.9,1.5/{DeepSeek high}/17.3,0.5/{DeepSeek max}/18.1} {
+      \foreach \y/\name/\share in {4.5/{gpt-oss low}/6.8,3.5/{gpt-oss medium}/18.1,
+        2.5/{gpt-oss high}/13.9,1.5/{DeepSeek high}/17.3,0.5/{DeepSeek max}/18.1} {
         \node[anchor=east,font=\scriptsize] at (-0.2,\y) {\name};
         \fill[lmugreen] (0,\y-0.24) rectangle (\share,\y+0.24);
         \node[anchor=west,font=\scriptsize] at (\share,\y) {\share\%};
@@ -646,29 +653,192 @@ DeepSeek max   & 1{,}266 & 1{,}236 & 2.21 & 34.4 & 92.0 \\
 \vspace{0.35em}
 \end{frame}
 
-\analysisdivider{B}{From topics to functions:\\ReasoningFlow}
+\analysisdivider{B}{From topics to functions}
 
-\begin{frame}{Functions within the trace: ReasoningFlow}
-\begin{columns}[c]
-\begin{column}{0.42\textwidth}
-\begin{itemize}
-  \item Annotation scheme for complex reasoning traces
-  \item \textbf{nodes} = semantic role, \\\textbf{edges} = relationship between nodes
-  \item Goal: compare models and reasoning levels by the structure of traces
+\begin{frame}{Building on Three Schemes}
+\begin{columns}[T]
+
+\begin{column}{0.31\textwidth}
+\colorbox{lmugreen}{\parbox{\dimexpr\columnwidth-2\fboxsep}{%
+  \color{white}\textbf{ReasoningFlow}\\[-0.1em]{\scriptsize Lee et al.\ (2025)}}}\\[0.5em]
+{\small\itshape What does a step do?}
+\begin{itemize}\small
+  \item Node types: Planning, Fact, Reasoning, Restatement, etc.
+  \item Edge types: Premise-Conclusion, Refute, etc.
 \end{itemize}
 \end{column}
 
-\begin{column}{0.56\textwidth}
-\centering
-\includegraphics[width=\textwidth, keepaspectratio]{figures/node_types_stacked.png}
+\begin{column}{0.31\textwidth}
+\colorbox{lmugreen}{\parbox{\dimexpr\columnwidth-2\fboxsep}{%
+  \color{white}\textbf{REVEAL}\\[-0.1em]{\scriptsize Jacovi et al.\ (2024)}}}\\[0.5em]
+{\small\itshape Is a fact backed by the evidence?}
+\begin{itemize}\small
+  \item Refines \textbf{Fact} nodes:
+  \item[] fully / partially attributable, contradictory, unsupported
+\end{itemize}
 \end{column}
+
+\begin{column}{0.31\textwidth}
+\colorbox{lmugreen}{\parbox{\dimexpr\columnwidth-2\fboxsep}{%
+  \color{white}\textbf{GRACE}\\[-0.1em]{\scriptsize Pham et al., 2026}}}\\[0.5em]
+{\small\itshape Is a step faithful to the context?}
+\begin{itemize}\small
+  \item Refines \textbf{Reasoning}: reversed reasoning, rule violation, etc.
+  \item Refines \textbf{Restatement}: contradiction, evidence neglect, etc.
+\end{itemize}
+\end{column}
+
 \end{columns}
 
-\vspace{0.8em}
+\vspace{1em}
 \begin{center}
-$\rightarrow$ Does reasoning effort change the structure of a trace?
+$\rightarrow$ ReasoningFlow gives the structure, the others add quality labels to selected nodes
 \end{center}
+\end{frame}
 
+
+\newlength{\imgh}
+\settoheight{\imgh}{\includegraphics{figures/reasoningflow_fujifilm.png}}
+
+\begin{frame}{Annotation Scheme -- Example}
+\begin{columns}[T]
+
+\begin{column}{0.49\textwidth}
+\includegraphics[trim=0pt {0.5\imgh} 0pt 0pt, clip, width=\columnwidth]{figures/reasoningflow_fujifilm.png}
+\end{column}
+
+\begin{column}{0.49\textwidth}
+\includegraphics[trim=0pt 0pt 0pt {0.5\imgh}, clip, width=\columnwidth]{figures/reasoningflow_fujifilm.png}
+\end{column}
+
+\end{columns}
+\vspace{0.6em}
+\centering
+{\scriptsize Example trace (gpt-oss, medium) annotated with ReasoningFlow}
+\end{frame}
+
+\begin{frame}{Function Analysis: Takeaways}
+\begin{block}{}
+\begin{itemize}
+    \item Functions show how a trace is structured
+    \item Annotating 4,858 traces takes too long $\rightarrow$ LLM annotation?
+    \item Open: Segment boundaries and categories are not always clear
+\end{itemize}
+\end{block}
+\end{frame}
+
+\analysisdivider{C}{LLM-as-a-Judge}
+
+\begin{frame}{LLM-as-a-Judge}
+\begin{itemize}
+  \item Idea: let an LLM assign each
+  \begin{itemize}
+      \item sentence to a topic $\rightarrow$ Topic Modelling
+      \item trace to nodes and edges $\rightarrow$ Function Analysis
+  \end{itemize}
+  \item Useful once a category scheme exists
+\end{itemize}
+\vspace{0.5em}
+\begin{alertblock}{Open point}
+Classification is only as good as the category scheme and the prompt / validation setup.
+\end{alertblock}
+\end{frame}
+\analysisdivider{D}{Further methods presented in literature}
+
+\begin{frame}{Evaluation Criteria}
+\small
+\renewcommand{\arraystretch}{1.4}
+\setlength{\tabcolsep}{5pt}
+\centering
+\begin{tabular}{p{0.16\textwidth} p{0.38\textwidth} p{0.34\textwidth}}
+\toprule
+\rowcolor{lmugreen}
+\hcell{Criterion} & \hcell{Is the step\dots} & \hcell{In our case} \\
+\midrule
+\textbf{Factuality} & grounded in reliable sources? & stated value is in the report \\
+\rowcolor{lmulight!60}
+\textbf{Validity} & free of logical errors? & conclusion follows from the previous steps \\
+\textbf{Coherence} & based on information given earlier? & a value is not used without origin \\
+\rowcolor{lmulight!60}
+\textbf{Utility} & helpful for the correct final answer? & step contributes to the extracted value \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.2em}
+{\scriptsize Source: Lee \& Hockenmaier (2025), \textit{Evaluating Step-by-step Reasoning Traces: A Survey}}
+\end{frame}
+
+%========================================================================================
+\section{Outlook}
+
+\begin{frame}{Outlook}
+\centering
+\vspace{1.2em}
+\begin{tikzpicture}[
+  stepbox/.style={rectangle, rounded corners=3pt, fill=lmulight, text=textgray,
+  text width=2.8cm, minimum height=3cm, align=center, inner sep=5pt, font=\small},
+  num/.style={circle, fill=lmugreen, text=white, font=\bfseries,
+    minimum size=0.8cm, inner sep=0pt},
+  arr/.style={-{Stealth[length=2mm]}, lmugreen, line width=1.2pt}]
+\foreach \i/\ttl/\dsc in {
+  1/Evaluation scheme/{one scheme or a combination},
+  2/Method/{LLM coding or not?},
+  3/Pilot/{test on a small sample},
+  4/Full dataset/{apply and \mbox{analyse} results}} {
+  \node[stepbox] (s\i) at ({(\i-1)*3.5},0) {\textbf{\ttl}\\[0.5em]\dsc};
+  \node[num] at (s\i.north) {\i};
+}
+\foreach \i/\j in {1/2,2/3,3/4} \draw[arr] (s\i.east) -- (s\j.west);
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Discussion}
+\vspace{0.5em}
+\begin{enumerate}
+  \item \textbf{Topic modelling} \\
+        e.g.\ number of clusters, how meaningful the topics are
+ \item \textbf{Function modelling}\\
+      e.g.\ how to annotate consistently, how to evaluate the results
+  \item \textbf{Testing the four criteria}: How could we test Factuality, Validity, Coherence and Utility on extraction traces?
+\end{enumerate}
+\end{frame}
+
+{
+\usebackgroundtemplate{\includegraphics[width=\paperwidth]{lmu-background.pdf}}
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{}
+\begin{frame}[plain, noframenumbering]
+	\vspace*{3cm}
+	{\color{white}\fontsize{28}{32}\selectfont\bfseries Thank you\par}
+	\vspace{0.25cm}
+	{\color{white}\rule{1.6cm}{1.5pt}\par}
+\end{frame}
+}
+
+\appendix
+\section{Backup}
+\begin{frame}[noframenumbering]{Reasoning tokens and call duration}
+\centering
+\includegraphics[width=\textwidth, height=0.69\textheight, keepaspectratio]{figures/reasoning_tokens_and_call_duration.pdf}
+
+\vspace{0.45em}
+{\scriptsize Log scales. Boxes show the middle 50\% and the median. Whiskers mark the 10th and 90th percentiles.\par}
+\end{frame}
+
+\begin{frame}[noframenumbering]{BERTopic backup: 5 topics}
+\centering
+\includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{figures/bertopic_5_topics.pdf}
+
+\vspace{0.35em}
+{\small The two largest topics cover 63.8\% of sentences.\par}
+\end{frame}
+
+\begin{frame}[noframenumbering]{BERTopic backup: Prompt copies excluded}
+\centering
+\includegraphics[width=\textwidth,height=0.77\textheight,keepaspectratio]{figures/bertopic_10_topics_filtered.pdf}
+
+\vspace{0.25em}
+{\small 10 topics refitted after excluding 8,575 flagged occurrences (3.8\%).\par}
 \end{frame}
 
 \begin{frame}{ReasoningFlow -- Nodes and Edges}
@@ -724,152 +894,6 @@ Evaluation & How the model judges earlier steps \\
 \centering
 \vspace{0.6em}
 {\scriptsize Source: Lee et al.\ (2025), \textit{ReasoningFlow}}
-\end{frame}
-
-\newlength{\imgh}
-\settoheight{\imgh}{\includegraphics{figures/reasoningflow_fujifilm.png}}
-
-\begin{frame}{ReasoningFlow -- Example}
-\begin{columns}[T]
-
-\begin{column}{0.49\textwidth}
-\includegraphics[trim=0pt {0.5\imgh} 0pt 0pt, clip, width=\columnwidth]{figures/reasoningflow_fujifilm.png}
-\end{column}
-
-\begin{column}{0.49\textwidth}
-\includegraphics[trim=0pt 0pt 0pt {0.5\imgh}, clip, width=\columnwidth]{figures/reasoningflow_fujifilm.png}
-\end{column}
-
-\end{columns}
-\vspace{0.6em}
-\centering
-{\scriptsize Example trace (gpt-oss, medium) annotated with ReasoningFlow}
-\end{frame}
-
-\begin{frame}{ReasoningFlow -- Limitations}
-    \begin{itemize}
-        \item takes long to annotate one trace manually $\rightarrow$ annotating 4858 traces takes too long
-        \item using LLM to annotate $\rightarrow$ risk of mistakes
-        \item segment boundaries and categories not always clear
-    \end{itemize}
-    
-\end{frame}
-
-\analysisdivider{C}{LLM-as-a-Judge}
-
-\begin{frame}{LLM-as-a-Judge}
-\begin{itemize}
-  \item Idea: let an LLM assign each sentence / span / trace to a category
-  \item Useful once a category scheme exists
-  \item Can scale beyond manual coding
-\end{itemize}
-\vspace{0.5em}
-\begin{alertblock}{Open point}
-Classification is only as good as the category scheme and the prompt / validation setup.
-\end{alertblock}
-\end{frame}
-
-\analysisdivider{D}{Error analysis}
-
-\begin{frame}{Error analysis of incorrect traces}
-\centering
-\renewcommand{\arraystretch}{1.25}
-\small
-\begin{tabular}{l rr!{\color{lmudark}\vrule width 1.2pt}r}
-\toprule
-\rowcolor{lmugreen}
-\hcell{Model} & \hcell{FP} & \hcell{FN} & \hcell{Total}\\
-\midrule
-Luna none      & 160 & 48 & 208 \\
-\rowcolor{lmulight!60}
-GPT-OSS low    & 126 & 123 & 249  \\
-GPT-OSS medium & 133 &  77 & 210\\
-\rowcolor{lmulight!60}
-GPT-OSS high   & 166 &  88 & 254 \\
-DeepSeek none  & 179 &  44 & 223 \\
-\rowcolor{lmulight!60}
-DeepSeek high  &  86 &  71 & 157  \\
-DeepSeek max   &  92 &  80 & 172\\
-\bottomrule
-\end{tabular}
-
-\vspace{0.6em}
-{\footnotesize FP: extracted value does not match gold. FN: no extracted value}
-
-\end{frame}
-
-\analysisdivider{E}{Further methods presented in literature}
-
-\begin{frame}{Further methods presented in literature}
-\begin{itemize}
-    \item \textbf{Factuality}
-    \item \textbf{Validity}
-    \item \textbf{Utility}
-    \item \textbf{Coherence}
-\end{itemize}
-    
-\end{frame}
-
-\begin{frame}{Discussion prompts}
-\begin{enumerate}
-  \item Are the BERTopic \textbf{moves} a good enough codebook -- or do we need
-        IE-specific criteria (e.g.\ grounding in the retrieved page)?
-  \item Which BERTopic clusters should become categories in the annotation scheme?
-  \item Next step: refine moves then LLM-code -- or criteria first, then coding?
-  \item Sentence-level, span-level, or whole-trace judgements?
-\end{enumerate}
-\end{frame}
-
-%========================================================================================
-\section{Outlook}
-
-\begin{frame}{Outlook}
-\begin{itemize}
-  \item Agree on a category scheme (literature criteria vs.\ adaptation)
-  \item Decide the workflow: topic modelling $\leftrightarrow$ LLM coding
-  \item Pilot on a small sample (correct + incorrect pages)
-  \item Then relate categories to effort and extraction outcomes -- carefully
-\end{itemize}
-\end{frame}
-
-{
-\usebackgroundtemplate{\includegraphics[width=\paperwidth]{lmu-background.pdf}}
-\setbeamertemplate{headline}{}
-\setbeamertemplate{footline}{}
-\begin{frame}[plain, noframenumbering]
-	\vspace*{3cm}
-	{\color{white}\fontsize{28}{32}\selectfont\bfseries Thank you\par}
-	\vspace{0.25cm}
-	{\color{white}\rule{1.6cm}{1.5pt}\par}
-	\vspace{0.35cm}
-	{\color{white}\large Discussion\par}
-\end{frame}
-}
-
-\appendix
-\section{Backup}
-\begin{frame}[noframenumbering]{Reasoning tokens and call duration}
-\centering
-\includegraphics[width=\textwidth, height=0.69\textheight, keepaspectratio]{figures/reasoning_tokens_and_call_duration.pdf}
-
-\vspace{0.45em}
-{\scriptsize Log scales. Boxes show the middle 50\% and the median. Whiskers mark the 10th and 90th percentiles.\par}
-\end{frame}
-
-\begin{frame}[noframenumbering]{BERTopic backup: 5 topics}
-\centering
-\includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{figures/bertopic_5_topics.pdf}
-
-\vspace{0.35em}
-{\small The two largest topics cover 63.8\% of sentences.\par}
-\end{frame}
-
-\begin{frame}[noframenumbering]{BERTopic backup: Prompt copies excluded}
-\centering
-\includegraphics[width=\textwidth,height=0.77\textheight,keepaspectratio]{figures/bertopic_10_topics_filtered.pdf}
-
-\vspace{0.25em}
-{\small 10 topics refitted after excluding 8,575 flagged occurrences (3.8\%).\par}
 \end{frame}
 
 \end{document}
