@@ -3,7 +3,7 @@
 %	Compile with pdflatex (2 runs, plus bibtex for the references)
 %----------------------------------------------------------------------------------------
 
-\documentclass[aspectratio=169, 10pt]{beamer}
+\documentclass[aspectratio=169, 11pt]{beamer}
 
 %----------------------------------------------------------------------------------------
 %	PACKAGES
@@ -75,8 +75,8 @@
 	\vspace{-0.1cm}
 	{\color{linegray}\rule{\textwidth}{0.4pt}}%
 }
-\setbeamerfont{frametitle}{size=\Large, series=\bfseries}
-\setbeamerfont{framesubtitle}{size=\small, series=\normalfont}
+\setbeamerfont{frametitle}{size=\fontsize{14}{17}\selectfont, series=\bfseries}
+\setbeamerfont{framesubtitle}{size=\normalsize, series=\normalfont}
 
 % Logo top right on every content frame (tikz; avoids textpos on BasicTeX)
 \addtobeamertemplate{frametitle}{}{%
@@ -102,7 +102,7 @@
 	}%
 	\vskip0.2cm
 }
-\setbeamerfont{footline}{size=\tiny}
+\setbeamerfont{footline}{size=\fontsize{6}{7}\selectfont}
 
 % --- Lists: small green squares/dashes ----------------------------------------------
 \setbeamertemplate{itemize items}[square]
@@ -123,6 +123,9 @@
 \setbeamercolor{block title example}{fg=lmudark, bg=lmulight}
 \setbeamercolor{block body example}{fg=textgray, bg=lmulight!55!white}
 \setbeamerfont{block title}{size=\small, series=\bfseries}
+% Typography: 11 pt body text, 9 pt chart axes and dense examples.
+\newcommand{\axistext}{\fontsize{9.1}{11}\selectfont}
+\newcommand{\exampletext}{\fontsize{9}{10.5}\selectfont}
 
 % --- Section divider: big number, quiet layout --------------------------------------
 \setbeamerfont{section title}{size=\Huge, series=\bfseries}
@@ -215,10 +218,9 @@ GIST / Master's seminar}
 
 \begin{frame}{Background}
 \begin{itemize}
-  \item \textbf{Task:} extract GHG / KPI values from sustainability reports
-  \item \textbf{Pipeline:} ClimateXtract (retrieval $\rightarrow$ LLM $\rightarrow$ evaluation)
+  \item \textbf{ClimateXtract pipeline} $\rightarrow$ added step: reasoning trace analysis
   \item \textbf{Models:} gpt-oss-120b, DeepSeek-V4-Flash, GPT-6 Luna
-  \item \textbf{Variation:} reasoning effort (gpt-oss: low / medium / high; DeepSeek: none / high / max; GPT-6 Luna: none)
+  \item \textbf{Variation:} reasoning effort
 \end{itemize}
 \vspace{0.6em}
 \begin{block}{Central questions}
@@ -231,45 +233,37 @@ GIST / Master's seminar}
 \end{frame}
 
 \begin{frame}{Background -- What are reasoning traces?}
-\begin{itemize}\small
-  \item Reasoning models write a reasoning trace on the way to the final answer
-        \hfill {\scriptsize (Lee \& Hockenmaier, 2025)}
+\begin{itemize}
+  \item Reasoning models produce a trace before the final answer
     \item One trace per LLM call (one retrieved page)
 \end{itemize}
 
-\vspace{0.3em}
+\vspace{0.05em}
 \begin{columns}[T]
 
 \begin{column}{0.36\textwidth}
-\begin{block}{gpt-oss low (46 words)}
-\scriptsize\itshape
-We need extract total emissions. Text says ``direct and indirect CO$_2$
+\begin{block}{gpt-oss low (excerpt)}
+\exampletext\itshape
+[\dots] Text says ``direct and indirect CO$_2$
 emissions in fiscal 2021 were 1,053,000 tons.'' That's total Scope1+2? It's
-direct and indirect = Scope1+2 combined, not separate. We need separate
-values; not given. So none? No other absolute values. So output empty list.
+[\dots] We need separate values; not given. [\dots] So output empty list.
 \end{block}
 \end{column}
 
 \begin{column}{0.60\textwidth}
-\begin{block}{gpt-oss medium (193 words, shortened)}
-\scriptsize\itshape
-We need to extract absolute values for Scope 1, Scope 2, Scope 3 from the
-excerpt. Only values for whole company, absolute numbers, not percentages. [\dots]
+\begin{block}{gpt-oss medium (excerpt)}
+\exampletext\itshape
+[\dots] Only values for whole company, absolute numbers, not percentages. [\dots]
 ``The Fujifilm Group's direct and indirect CO$_2$ emissions in fiscal 2021 were
 1,053,000 tons.'' This seems to be total of direct (Scope 1) + indirect
 (Scope 2?) [\dots] But we need separate values for each scope. [\dots]
 Later: ``our direct CO$_2$ emissions [\dots] were reduced by 3\%''. That's a
-relative change, not absolute. [\dots] So we cannot extract combined total. [\dots]
-Thus output empty \texttt{KPI\_Entries} array.
+relative change, not absolute. [\dots] Thus output empty \texttt{KPI\_Entries} array.
 \end{block}
 \end{column}
 
 \end{columns}
 
-\vspace{0.3em}
-\begin{center}\small
-$\rightarrow$ Same input, same answer; medium checks more rules before concluding.
-\end{center}
 \end{frame}
 %========================================================================================
 \section{Setup}
@@ -279,11 +273,11 @@ $\rightarrow$ Same input, same answer; medium checks more rules before concludin
 \begin{tikzpicture}[
   box/.style={
     rounded corners=4pt, draw=lmugreen!55, line width=0.9pt,
-    fill=lmulight!55!white, minimum width=2.45cm, minimum height=1.7cm
+    fill=lmulight!55!white, minimum width=2.85cm, minimum height=2.15cm
   },
   boxopen/.style={
     rounded corners=4pt, draw=lmudark, line width=1.1pt, dashed,
-    fill=lmulight!40!white, minimum width=2.45cm, minimum height=1.7cm
+    fill=lmulight!40!white, minimum width=2.85cm, minimum height=2.15cm
   },
   num/.style={
     circle, fill=lmugreen, text=white, font=\footnotesize\bfseries,
@@ -297,29 +291,25 @@ $\rightarrow$ Same input, same answer; medium checks more rules before concludin
   arropen/.style={-{Stealth[length=2.2mm]}, lmudark, line width=1.15pt, densely dashed},
   ic/.style={lmugreen, line width=1.1pt, line cap=round, line join=round},
   lab/.style={align=center, font=\footnotesize\bfseries, text=textgray, anchor=north},
-  sub/.style={align=center, font=\scriptsize, text=midgray, anchor=north},
-  chip/.style={
-    font=\tiny\bfseries, text=white, rounded corners=2pt,
-    inner xsep=4pt, inner ysep=1.5pt
-  }
+  sub/.style={align=center, font=\exampletext, text=midgray, anchor=north}
 ]
   % ---- production steps ----
   \node[box] (a) at (0,0.9) {};
-  \node[box] (b) at (3.05,0.9) {};
-  \node[box] (c) at (6.1,0.9) {};
+  \node[box] (b) at (3.2,0.9) {};
+  \node[box] (c) at (6.4,0.9) {};
 
-  \begin{scope}[shift={(0,1.15)}]
+  \begin{scope}[shift={(0,1.30)}]
     \draw[ic, fill=white] (-0.22,-0.24) rectangle (0.22,0.24);
     \draw[ic] (-0.11,-0.08) -- (0.11,-0.08);
     \draw[ic] (-0.11,0.02) -- (0.11,0.02);
     \draw[ic] (-0.11,0.12) -- (0.04,0.12);
   \end{scope}
-  \begin{scope}[shift={(3.05,1.15)}]
+  \begin{scope}[shift={(3.2,1.30)}]
     \draw[ic, fill=white] (0,0) circle (0.24);
     \fill[lmugreen] (0,0.11) -- (0.07,-0.02) -- (0.02,-0.02) -- (0,-0.12)
       -- (-0.07,0.02) -- (-0.02,0.02) -- cycle;
   \end{scope}
-  \begin{scope}[shift={(6.1,1.15)}]
+  \begin{scope}[shift={(6.4,1.30)}]
     \draw[ic, fill=white] (0,0.12) ellipse (0.24 and 0.08);
     \draw[ic, fill=white] (-0.24,-0.16) -- (-0.24,0.12)
       arc (180:0:0.24 and 0.08) -- (0.24,-0.16)
@@ -327,12 +317,12 @@ $\rightarrow$ Same input, same answer; medium checks more rules before concludin
     \draw[ic] (-0.24,-0.02) arc (180:360:0.24 and 0.08);
   \end{scope}
 
-  \node[lab] at (0,0.80) {Retrieve};
-  \node[sub] at (0,0.50) {relevant pages};
-  \node[lab] at (3.05,0.80) {Query LLM};
-  \node[sub] at (3.05,0.50) {model + effort};
-  \node[lab] at (6.1,0.80) {Store};
-  \node[sub] at (6.1,0.50) {trace / answer / cost};
+  \node[lab] at (0,0.85) {Retrieve};
+  \node[sub] at (0,0.43) {relevant pages};
+  \node[lab] at (3.2,0.85) {Query LLM};
+  \node[sub] at (3.2,0.43) {model + effort};
+  \node[lab] at (6.4,0.85) {Store};
+  \node[sub, font=\exampletext] at (6.4,0.43) {trace, answer, cost};
 
   \node[num] at (a.north) {1};
   \node[num] at (b.north) {2};
@@ -341,68 +331,68 @@ $\rightarrow$ Same input, same answer; medium checks more rules before concludin
   \draw[arr] (a) -- (b);
   \draw[arr] (b) -- (c);
 
-  \node[chip, fill=lmugreen!75] at (2.3,-0.15) {low};
-  \node[chip, fill=lmugreen]    at (3.05,-0.15) {med};
-  \node[chip, fill=lmudark]     at (3.8,-0.15) {high};
-
   \coordinate (fork) at (8.05,0.9);
 
   % ---- 4 Hard facts (explicit rect) ----
   \draw[rounded corners=4pt, draw=lmugreen!55, line width=0.9pt,
-        fill=lmulight!55!white] (9.15,1.15) rectangle (11.65,2.70);
-  \coordinate (dwest) at (9.15,1.92);
-  \begin{scope}[shift={(10.4,2.18)}]
+        fill=lmulight!55!white] (9.03,1.00) rectangle (12.08,3.05);
+  \coordinate (dwest) at (9.03,2.03);
+  \begin{scope}[shift={(10.555,2.48)}]
     \draw[ic, fill=white] (-0.26,-0.16) rectangle (0.26,0.16);
     \draw[ic, fill=lmugreen!30] (-0.16,-0.16) rectangle (-0.07,0.04);
     \draw[ic, fill=lmugreen!55] (-0.02,-0.16) rectangle (0.07,0.10);
     \draw[ic, fill=lmugreen] (0.12,-0.16) rectangle (0.21,-0.02);
   \end{scope}
-  \node[lab] at (10.4,1.95) {Hard facts};
-  \node[sub] at (10.4,1.62) {F1 · tokens · cost};
-  \node[num] at (10.4,2.70) {4};
+  \node[lab] at (10.555,2.17) {Hard facts};
+  \node[sub, font=\exampletext] at (10.555,1.74) {F1\,·\,tokens\,·\,cost};
+  \node[num] at (10.555,3.05) {4};
   \draw[arr] (c.east) -- (fork) |- (dwest);
 
   % ---- 5 Trace texts (overlay) ----
-  % top of box 5 at y=-0.95 → 2.1 cm clear air below box 4 (bottom y=1.15)
   \onslide<2->{
     \draw[rounded corners=4pt, draw=lmudark, line width=1.1pt, densely dashed,
-          fill=lmulight!40!white] (9.15,-2.70) rectangle (11.65,-0.95);
-    \coordinate (ewest) at (9.15,-1.82);
-    \node[numopen] at (10.4,-0.95) {5};
+          fill=lmulight!40!white] (9.03,-2.45) rectangle (12.08,-0.30);
+    \coordinate (ewest) at (9.03,-1.375);
+    \node[numopen] at (10.555,-0.30) {5};
     % same vertical rhythm as boxes 1--4 (icon / lab / sub)
-    \fill[lmudark] (10.4,-1.55) circle (0.26);
-    \node[font=\footnotesize\bfseries, text=white] at (10.4,-1.55) {?};
-    \node[lab] at (10.4,-1.90) {Trace texts};
-    \node[sub] at (10.4,-2.20) {method still open};
+    \fill[lmudark] (10.555,-0.92) circle (0.26);
+    \node[font=\footnotesize\bfseries, text=white] at (10.555,-0.92) {?};
+    \node[lab] at (10.555,-1.27) {Trace texts};
+    \node[sub, font=\exampletext] at (10.555,-1.70) {method still open};
     \draw[arropen] (fork) |- (ewest);
   }
 \end{tikzpicture}
-
-\vspace{-0.55em}
-\centering
-\onslide<1>{%
-  {\setlength{\fboxsep}{6pt}%
-  \raisebox{0.75cm}[\height][\depth]{%
-  \colorbox{lmulight}{\parbox{0.82\textwidth}{\centering\small
-    \textbf{139 sustainability report PDFs} {\color{lmugreen}$\rightarrow$} compare models and effort levels}}}}%
-}
 \end{frame}
 %========================================================================================
 \section{First Insights}
 
 
 \begin{frame}{Where we are}
-\begin{itemize}
-  \item Completed runs:
-    \begin{itemize}
-        \item GPT-6 Luna: reasoning none
-        \item gpt-oss-120b: reasoning low, medium, high
-        \item DeepSeek-V4-Flash-0731: reasoning none, high, max
-    \end{itemize}
-  \item \textbf{Page-level coverage:} DeepSeek max failed on 6 pages across 6 reports. DeepSeek high failed on 1 page.
-  \item Performance and cost can be compared
-  \item Traces are available for analysis
-\end{itemize}
+\centering
+\begin{tikzpicture}[
+  status/.style={draw=lmugreen!55, fill=lmulight!50!white,
+    rounded corners=4pt, inner sep=6pt, align=left},
+]
+\node[status, text width=0.76\textwidth] (runs) {%
+  \textcolor{lmudark}{\textbf{Completed runs}}\par
+  \smallskip
+  {\normalsize
+  \textcolor{lmugreen}{\textbullet}\enspace\textbf{GPT-6 Luna} \enspace None\par
+  \textcolor{lmugreen}{\textbullet}\enspace\textbf{gpt-oss-120b} \enspace Low, medium, high\par
+  \textcolor{lmugreen}{\textbullet}\enspace\textbf{DeepSeek-V4-Flash-0731} \enspace None, high, max\par
+  \medskip
+  \textbf{Page-level coverage.} DeepSeek max failed on 6 pages across 6 reports. DeepSeek high failed on 1 page.}%
+};
+\node[status, fill=lmulight, text width=0.65\textwidth, anchor=north]
+  (analysis) at ([yshift=-6mm]runs.south) {%
+  \textcolor{lmudark}{\textbf{What we can analyze}}\par
+  \smallskip
+  {\normalsize
+  \textcolor{lmugreen}{\textbullet}\enspace Performance and cost\par
+  \textcolor{lmugreen}{\textbullet}\enspace Reasoning traces are available and ready for analysis}%
+};
+\draw[->, lmugreen, thick] (runs.south) -- (analysis.north);
+\end{tikzpicture}
 \end{frame}
 
 
@@ -412,7 +402,7 @@ $\rightarrow$ Same input, same answer; medium checks more rules before concludin
 \begin{column}{0.60\textwidth}
 \centering
 \renewcommand{\arraystretch}{1.25}
-\small
+\normalsize
 \begin{tabular}{l ccc}
 \toprule
 \rowcolor{lmugreen}
@@ -442,10 +432,6 @@ DeepSeek max   & 0.835 & 0.853 & 0.844 \\
 \end{column}
 \end{columns}
 
-\vspace{0.6em}
-\centering
-$\rightarrow$ Higher effort does not
-consistently improve F1.
 \end{frame}
 
 
@@ -454,7 +440,7 @@ consistently improve F1.
 \begin{column}{0.60\textwidth}
 \centering
 \renewcommand{\arraystretch}{1.25}
-\small
+\normalsize
 \begin{tabular}{l rr!{\color{lmudark}\vrule width 1.2pt}r}
 \toprule
 \rowcolor{lmugreen}
@@ -494,7 +480,7 @@ DeepSeek max   &  92 &  80 & 172 \\
 %lieber alles als mean vom call? -> Vergleichbarer
     \centering
 \renewcommand{\arraystretch}{1.25}
-\small
+\normalsize
 \begin{tabular}{l rr r rr}
 \toprule
 \rowcolor{lmugreen}
@@ -525,39 +511,29 @@ DeepSeek max   & 1{,}266 & 1{,}236 & 2.21 & 34.4 & 92.0 \\
 \end{frame}
 \fi
 
-\begin{frame}{Prompt repetition in traces}
-\framesubtitle{{\large\bfseries\color{red!85!black} Option A \enspace--\enspace CHOOSE ONE VERSION}}
-\centering
-\includegraphics[width=\textwidth, height=0.69\textheight, keepaspectratio]{figures/prompt_repetition_scatter.pdf}
-
-\vspace{0.45em}
-{\scriptsize Flagged if cosine similarity to any extraction instruction sentence $>0.85$.\par}
-\end{frame}
-
 \begin{frame}{Prompt repetition by model setting}
-\framesubtitle{{\large\bfseries\color{red!85!black} Option B \enspace--\enspace CHOOSE ONE VERSION}}
 \centering
 \includegraphics[width=\textwidth, height=0.69\textheight, keepaspectratio]{figures/prompt_repetition_bars.pdf}
 
 \vspace{0.45em}
-{\scriptsize Flagged if cosine similarity to any extraction instruction sentence $>0.85$.\par}
+{\normalsize Flagged if cosine similarity to any extraction instruction sentence $>0.85$.\par}
 \end{frame}
 
 \begin{frame}{First takeaways}
 \centering
 \begin{tikzpicture}[
   metric/.style={anchor=west, text=lmudark, font=\LARGE\bfseries},
-  finding/.style={anchor=west, text=textgray, text width=10.1cm, align=left, font=\small}
+  finding/.style={anchor=west, text=textgray, text width=10.1cm, align=left, font=\normalsize}
 ]
-  \foreach \y/\value/\heading/\detail in {
-    0/{0.857}/{DeepSeek high had the highest F1}/{At max effort, F1 fell to 0.844 and the run cost more.},
-    -1.65/{\$0.31}/{gpt-oss low was the cheapest reasoning run}/{Luna none cost \$0.22 and ran with reasoning effort set to none.},
-    -3.30/{8.2\%}/{gpt-oss high repeated the prompt most}/{Its median was 761 reasoning tokens per call. DeepSeek max had 1.3\% flagged sentences and a median of 133 tokens.}
+  \foreach \y/\value/\heading in {
+    0/{0.857}/{DeepSeek high had the highest F1},
+    -1.65/{\$0.31}/{gpt-oss low was the cheapest reasoning run},
+    -3.30/{8.2\%}/{gpt-oss high repeated the prompt most}
   } {
     \fill[lmulight!60] (0,\y) rectangle (13.4,\y-1.37);
     \fill[lmugreen] (0,\y) rectangle (0.075,\y-1.37);
     \node[metric] at (0.28,\y-0.68) {\value};
-    \node[finding] at (2.55,\y-0.68) {\textbf{\heading}\\[0.23em]\detail};
+    \node[finding] at (2.55,\y-0.68) {\textbf{\heading}};
   }
 \end{tikzpicture}
 \end{frame}
@@ -565,13 +541,13 @@ DeepSeek max   & 1{,}266 & 1{,}236 & 2.21 & 34.4 & 92.0 \\
 %========================================================================================
 \section{Analysis directions}
 
-\newcommand{\analysisdivider}[2]{%
-  \begin{frame}[plain]
+\newcommand{\analysisdivider}[3][noframenumbering]{%
+  \begin{frame}[plain,#1]
     \centering
     \vfill
-    {\color{lmugreen}\fontsize{20}{24}\selectfont\bfseries #1\par}
+    {\color{lmugreen}\fontsize{20}{24}\selectfont\bfseries #2\par}
     \vspace{0.6em}
-    {\color{lmudark}\fontsize{30}{36}\selectfont\bfseries #2\par}
+    {\color{lmudark}\fontsize{30}{36}\selectfont\bfseries #3\par}
     \vfill
   \end{frame}
 }
@@ -580,17 +556,19 @@ DeepSeek max   & 1{,}266 & 1{,}236 & 2.21 & 34.4 & 92.0 \\
 
 \begin{frame}{BERTopic: Same traces, two clustering methods}
 \centering
-{\Large\bfseries\color{lmudark} 4,858 traces \quad $\cdot$ \quad 226,557 sentence occurrences\par}
+{\large\bfseries\color{lmudark} 4,858 calls with reasoning \quad $\cdot$ \quad 226,557 sentences\par}
+\smallskip
+{\normalsize Across 5 model settings on 139 reports\par}
 
-\vspace{1.2em}
+\vspace{2em}
 \begin{tikzpicture}[
   stage/.style={draw=lmugreen!55, fill=lmulight, rounded corners=3pt,
-    minimum height=1.35cm, text width=2.65cm, align=center, font=\small},
+    minimum height=1.35cm, text width=2.65cm, align=center, font=\normalsize},
   link/.style={->, draw=lmugreen, thick}
 ]
   \node[stage] (sentences) at (0,0) {\textbf{Deduplicate}\\130,169 unique sentences};
-  \node[stage,fill=lmugreen,text=white,draw=lmugreen] (embed) at (3.4,0)
-    {\textbf{Embed}\\MiniLM (BERT architecture)};
+  \node[stage] (embed) at (3.4,0)
+    {\textbf{Embed}\\all-MiniLM-L6-v2};
   \node[stage] (reduce) at (6.8,0) {\textbf{Reduce}\\UMAP to 5 dimensions};
   \node[stage] (cluster) at (10.2,0) {\textbf{Cluster}\\K-means or HDBSCAN};
   \draw[link] (sentences) -- (embed);
@@ -598,35 +576,33 @@ DeepSeek max   & 1{,}266 & 1{,}236 & 2.21 & 34.4 & 92.0 \\
   \draw[link] (reduce) -- (cluster);
 \end{tikzpicture}
 
-\vspace{0.65em}
-{\small MiniLM produces sentence embeddings. K-means or HDBSCAN groups them into topics.\par}
 \end{frame}
 
 \begin{frame}{K-means: 10-topic mix across reasoning settings}
 \centering
-\includegraphics[width=\textwidth,height=0.77\textheight,keepaspectratio]{figures/bertopic_10_topics.pdf}
+\includegraphics[width=\textwidth,height=0.99\textheight,keepaspectratio]{figures/bertopic_10_topics.pdf}
 \end{frame}
 
 \begin{frame}{HDBSCAN: 38 topics and unassigned sentences}
 \begin{columns}[c,onlytextwidth]
   \begin{column}{0.24\textwidth}
     {\Large\bfseries\color{lmudark}16.0\%\par}
-    {\small of sentence occurrences unassigned overall\par}
+    {\normalsize of sentence occurrences unassigned overall\par}
   \end{column}
   \begin{column}{0.73\textwidth}
     \centering
-    {\small\bfseries Unassigned share by setting\par}
+    {\normalsize\bfseries Unassigned share by setting\par}
     \vspace{0.5em}
     \begin{tikzpicture}[x=0.34cm,y=0.70cm]
       \foreach \tick in {0,5,10,15,20} {
         \draw[lmugreen!16] (\tick,0.05) -- (\tick,4.95);
-        \node[below,font=\scriptsize,text=midgray] at (\tick,0) {\tick\%};
+        \node[below,font=\axistext,text=textgray] at (\tick,0) {\tick\%};
       }
       \foreach \y/\name/\share in {4.5/{gpt-oss low}/6.8,3.5/{gpt-oss medium}/18.1,
         2.5/{gpt-oss high}/13.9,1.5/{DeepSeek high}/17.3,0.5/{DeepSeek max}/18.1} {
-        \node[anchor=east,font=\scriptsize] at (-0.2,\y) {\name};
+        \node[anchor=east,font=\axistext] at (-0.2,\y) {\name};
         \fill[lmugreen] (0,\y-0.24) rectangle (\share,\y+0.24);
-        \node[anchor=west,font=\scriptsize] at (\share,\y) {\share\%};
+        \node[anchor=west,font=\axistext] at (\share,\y) {\share\%};
       }
     \end{tikzpicture}
   \end{column}
@@ -635,22 +611,22 @@ DeepSeek max   & 1{,}266 & 1{,}236 & 2.21 & 34.4 & 92.0 \\
 
 \begin{frame}{Topic modelling: takeaways}
 \begin{block}{What the clusters reveal}
-\small 
+\normalsize 
 \begin{itemize}
     \item  Recurring reasoning moves at sentence level $\rightarrow$ structures exist within each trace
     \item Differences \textbf{and} similarities between the models and their reasoning levels
     \item Hard to choose a single parameter setting and methodology
 \end{itemize}
 \end{block}
-\vspace{0.35em}
+\vspace{0.15em}
 \begin{block}{Implications for the next steps}
-\small
+\normalsize
 \begin{itemize}
 \item Reasoning texts are quite similar $\rightarrow$ hard to separate into distinct categories
 \item Manual verification and interpretation is important $\rightarrow$ \textbf{but} very difficult to judge
 \end{itemize}
 \end{block}
-\vspace{0.35em}
+\vspace{0.15em}
 \end{frame}
 
 \analysisdivider{B}{From topics to functions}
@@ -661,8 +637,8 @@ DeepSeek max   & 1{,}266 & 1{,}236 & 2.21 & 34.4 & 92.0 \\
 \begin{column}{0.31\textwidth}
 \colorbox{lmugreen}{\parbox{\dimexpr\columnwidth-2\fboxsep}{%
   \color{white}\textbf{ReasoningFlow}\\[-0.1em]{\scriptsize Lee et al.\ (2025)}}}\\[0.5em]
-{\small\itshape What does a step do?}
-\begin{itemize}\small
+{\normalsize\itshape What does a step do?}
+\begin{itemize}
   \item Node types: Planning, Fact, Reasoning, Restatement, etc.
   \item Edge types: Premise-Conclusion, Refute, etc.
 \end{itemize}
@@ -671,8 +647,8 @@ DeepSeek max   & 1{,}266 & 1{,}236 & 2.21 & 34.4 & 92.0 \\
 \begin{column}{0.31\textwidth}
 \colorbox{lmugreen}{\parbox{\dimexpr\columnwidth-2\fboxsep}{%
   \color{white}\textbf{REVEAL}\\[-0.1em]{\scriptsize Jacovi et al.\ (2024)}}}\\[0.5em]
-{\small\itshape Is a fact backed by the evidence?}
-\begin{itemize}\small
+{\normalsize\itshape Is a fact backed by the evidence?}
+\begin{itemize}
   \item Refines \textbf{Fact} nodes:
   \item[] fully / partially attributable, contradictory, unsupported
 \end{itemize}
@@ -681,8 +657,8 @@ DeepSeek max   & 1{,}266 & 1{,}236 & 2.21 & 34.4 & 92.0 \\
 \begin{column}{0.31\textwidth}
 \colorbox{lmugreen}{\parbox{\dimexpr\columnwidth-2\fboxsep}{%
   \color{white}\textbf{GRACE}\\[-0.1em]{\scriptsize Pham et al., 2026}}}\\[0.5em]
-{\small\itshape Is a step faithful to the context?}
-\begin{itemize}\small
+{\normalsize\itshape Is a step faithful to the context?}
+\begin{itemize}
   \item Refines \textbf{Reasoning}: reversed reasoning, rule violation, etc.
   \item Refines \textbf{Restatement}: contradiction, evidence neglect, etc.
 \end{itemize}
@@ -690,10 +666,10 @@ DeepSeek max   & 1{,}266 & 1{,}236 & 2.21 & 34.4 & 92.0 \\
 
 \end{columns}
 
-\vspace{1em}
-\begin{center}
+\vspace{0.35em}
+{\centering\normalsize
 $\rightarrow$ ReasoningFlow gives the structure, the others add quality labels to selected nodes
-\end{center}
+\par}
 \end{frame}
 
 
@@ -714,7 +690,7 @@ $\rightarrow$ ReasoningFlow gives the structure, the others add quality labels t
 \end{columns}
 \vspace{0.6em}
 \centering
-{\scriptsize Example trace (gpt-oss, medium) annotated with ReasoningFlow}
+{\normalsize Example trace (gpt-oss, medium) annotated with ReasoningFlow}
 \end{frame}
 
 \begin{frame}{Function Analysis: Takeaways}
@@ -743,10 +719,10 @@ $\rightarrow$ ReasoningFlow gives the structure, the others add quality labels t
 Classification is only as good as the category scheme and the prompt / validation setup.
 \end{alertblock}
 \end{frame}
-\analysisdivider{D}{Further methods presented in literature}
+\analysisdivider[]{D}{Further methods presented in literature}
 
 \begin{frame}{Evaluation Criteria}
-\small
+\normalsize
 \renewcommand{\arraystretch}{1.4}
 \setlength{\tabcolsep}{5pt}
 \centering
@@ -776,7 +752,7 @@ Classification is only as good as the category scheme and the prompt / validatio
 \vspace{1.2em}
 \begin{tikzpicture}[
   stepbox/.style={rectangle, rounded corners=3pt, fill=lmulight, text=textgray,
-  text width=2.8cm, minimum height=3cm, align=center, inner sep=5pt, font=\small},
+  text width=2.8cm, minimum height=3cm, align=center, inner sep=5pt, font=\normalsize},
   num/.style={circle, fill=lmugreen, text=white, font=\bfseries,
     minimum size=0.8cm, inner sep=0pt},
   arr/.style={-{Stealth[length=2mm]}, lmugreen, line width=1.2pt}]
@@ -817,65 +793,102 @@ Classification is only as good as the category scheme and the prompt / validatio
 
 \appendix
 \section{Backup}
+\begin{frame}[noframenumbering]{Topic keywords (10-topic K-means)}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.49\textwidth}
+\begin{itemize}
+  \setlength{\itemsep}{0pt}
+  \item \textbf{Missing values and output decisions}\\[-0.2em]
+  {\normalsize values available, scope value, unit year}
+  \item \textbf{Excerpts and extraction criteria}\\[-0.2em]
+  {\normalsize values excerpt, calculations, extract values}
+  \item \textbf{Whole-company emissions}\\[-0.2em]
+  {\normalsize company excerpt, total company, extract values}
+  \item \textbf{Emissions metrics and totals}\\[-0.2em]
+  {\normalsize emissions total, million tons, scope total}
+  \item \textbf{JSON schema and empty entries}\\[-0.2em]
+  {\normalsize extract absolute, value unit, values}
+\end{itemize}
+\end{column}
+\begin{column}{0.49\textwidth}
+\begin{itemize}
+  \setlength{\itemsep}{0pt}
+  \item \textbf{Garbled text and footnotes}\\[-0.2em]
+  {\normalsize year range, numbers, values year}
+  \item \textbf{Reporting years and numbers}\\[-0.2em]
+  {\normalsize year location-based, unit year, metric names}
+  \item \textbf{Unit and scale interpretation}\\[-0.2em]
+  {\normalsize unit thousand, thousand tonnes, value unit}
+  \item \textbf{Scope eligibility checks}\\[-0.2em]
+  {\normalsize company scope, total scope, entries}
+  \item \textbf{Scope subtotals and entry checks}\\[-0.2em]
+  {\normalsize sum scopes, scope emissions, scopes}
+\end{itemize}
+\end{column}
+\end{columns}
+\vfill
+{\normalsize Representative BERTopic keywords; the topic names are interpretive labels.\par}
+\end{frame}
+
 \begin{frame}[noframenumbering]{Reasoning tokens and call duration}
 \centering
-\includegraphics[width=\textwidth, height=0.69\textheight, keepaspectratio]{figures/reasoning_tokens_and_call_duration.pdf}
+\includegraphics[width=\textwidth, height=0.76\textheight, keepaspectratio]{figures/reasoning_tokens_and_call_duration.pdf}
 
 \vspace{0.45em}
-{\scriptsize Log scales. Boxes show the middle 50\% and the median. Whiskers mark the 10th and 90th percentiles.\par}
+{\normalsize Log scales. Boxes show the middle 50\% and the median. Whiskers mark the 10th and 90th percentiles.\par}
 \end{frame}
 
 \begin{frame}[noframenumbering]{BERTopic backup: 5 topics}
 \centering
-\includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{figures/bertopic_5_topics.pdf}
+\includegraphics[width=\textwidth,height=0.69\textheight,keepaspectratio]{figures/bertopic_5_topics.pdf}
 
 \vspace{0.35em}
-{\small The two largest topics cover 63.8\% of sentences.\par}
+{\normalsize The two largest topics cover 63.8\% of sentences.\par}
 \end{frame}
 
 \begin{frame}[noframenumbering]{BERTopic backup: Prompt copies excluded}
 \centering
-\includegraphics[width=\textwidth,height=0.77\textheight,keepaspectratio]{figures/bertopic_10_topics_filtered.pdf}
+\includegraphics[width=\textwidth,height=0.69\textheight,keepaspectratio]{figures/bertopic_10_topics_filtered.pdf}
 
 \vspace{0.25em}
-{\small 10 topics refitted after excluding 8,575 flagged occurrences (3.8\%).\par}
+{\normalsize 10 topics refitted after excluding 8,575 flagged occurrences (3.8\%).\par}
 \end{frame}
 
 \begin{frame}{ReasoningFlow -- Nodes and Edges}
 \begin{columns}[T]
 
-\begin{column}{0.52\textwidth}
-\textbf{Nodes} {\footnotesize (what a step does)}\\[0.3em]
-\renewcommand{\arraystretch}{1.1}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
+\begin{column}{0.56\textwidth}
+\textbf{Nodes} {\exampletext (what a step does)}\\[0.3em]
+\renewcommand{\arraystretch}{1.0}
+\exampletext
+\setlength{\tabcolsep}{2pt}
 \begin{tabular}{p{0.26\columnwidth} p{0.68\columnwidth}}
 \toprule
 \rowcolor{lmugreen}
 \hcell{Type} & \hcell{Meaning} \\
 \midrule
-Context     & Corresponds to provided text \\
+Context     & Provided text \\
 \rowcolor{lmulight!60}
-Planning    & Introduces content for following nodes \\
-Fact        & Phrases containing external knowledge \\
+Planning    & Introduces later content \\
+Fact        & External knowledge \\
 \rowcolor{lmulight!60}
-Reasoning   & Deductive / inductive / abductive inference \\
-Restatement & Rephrases preceding text \\
+Reasoning   & Deduction, induction, or abduction \\
+Restatement & Rephrases earlier text \\
 \rowcolor{lmulight!60}
-Assumption  & Proposition assumed for further reasoning \\
-Example     & Example of a general concept / condition \\
+Assumption  & Assumption used in later steps \\
+Example     & Illustrates a concept or condition \\
 \rowcolor{lmulight!60}
-Reflection  & Confidence, feelings, impressions, doubt \\
-Conclusion  & Contains the model's answer \\
+Reflection  & Confidence, impressions, or doubt \\
+Conclusion  & The model's answer \\
 \bottomrule
 \end{tabular}
 \end{column}
 
-\begin{column}{0.44\textwidth}
-\textbf{Edges} {\footnotesize (how steps relate)}\\[0.3em]
-\renewcommand{\arraystretch}{1.1}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
+\begin{column}{0.42\textwidth}
+\textbf{Edges} {\exampletext (how steps relate)}\\[0.3em]
+\renewcommand{\arraystretch}{1.0}
+\exampletext
+\setlength{\tabcolsep}{2pt}
 \begin{tabular}{p{0.28\columnwidth} p{0.66\columnwidth}}
 \toprule
 \rowcolor{lmugreen}
@@ -892,8 +905,28 @@ Evaluation & How the model judges earlier steps \\
 
 \end{columns}
 \centering
-\vspace{0.6em}
-{\scriptsize Source: Lee et al.\ (2025), \textit{ReasoningFlow}}
+\vspace{0.2em}
+{\exampletext Source: Lee et al.\ (2025), \textit{ReasoningFlow}}
+\end{frame}
+
+\begin{frame}[fragile,noframenumbering]{Example: Stored LLM response}
+{\normalsize One call on the Granite Construction 2020 report (selected fields).}
+\smallskip
+\begin{lstlisting}[language={},basicstyle=\exampletext\ttfamily\color{textgray},columns=fullflexible,breakatwhitespace=true]
+{
+  "model": "gpt-oss-120b",
+  "reasoning_effort": "low",
+  "reasoning_content": "We need extract Scope1 value: 244,727.61 CO2 equivalents (US tons). Year? Report 2020 Sustainability Report, likely data for 2020. Use year 2020. Scope2 none. Scope3 none. Output JSON.",
+  "content": "{\n  \"KPI_Entries\": [\n    {\n      \"year\": 2020,\n      \"kpi_name\": \"1\",\n      \"value\": 244727.61,\n      \"unit\": \"US tons CO2e\"\n    }\n  ]\n}",
+  "reasoning_tokens": 57,
+  "total_tokens": 1729,
+  "duration_seconds": 1.403088,
+  "cost_usd": 0.00031335,
+  "finish_reason": "stop",
+  "error": null
+}
+\end{lstlisting}
+{\exampletext \texttt{content} stores the final answer as a JSON string.}
 \end{frame}
 
 \end{document}

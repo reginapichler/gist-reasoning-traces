@@ -1,24 +1,17 @@
-\frametitle{Example (sketch)}
-\small
-\begin{columns}[T]
-\begin{column}{0.48\textwidth}
-\textbf{Page / excerpt}\\[0.3em]
-\texttt{\ldots Scope 1 emissions 2019:}\\
-\texttt{772,607 kgCO2e \ldots}
-\end{column}
-\begin{column}{0.48\textwidth}
-\textbf{Trace (snippet)}\\[0.3em]
-\textit{``Need to extract Scope~1 \ldots}\\
-\textit{table shows 772607 \ldots}\\
-\textit{unit is kgCO2e \ldots''}
-\end{column}
-\end{columns}
-\vspace{0.8em}
-\textbf{Final answer (JSON)}\\[0.3em]
-{\ttfamily \{"KPI\_Entries": [\{"year": 2019, "kpi\_name": "1",}\\
-{\ttfamily "value": 772607, "unit": "kgCO2e"\}]\}}
-\vspace{0.6em}
-\begin{alertblock}{For discussion}
-What counts as ``good'' reasoning -- length, correct number,
-link to the page, revision, \ldots?
-\end{alertblock}
+\frametitle{Example: Stored LLM response}\framesubtitle {\normalsize One call on the Granite Construction 2020 report (selected fields).}
+\smallskip
+\begin{lstlisting}[language={},basicstyle=\exampletext\ttfamily\color{textgray},columns=fullflexible,breakatwhitespace=true]
+{
+  "model": "gpt-oss-120b",
+  "reasoning_effort": "low",
+  "reasoning_content": "We need extract Scope1 value: 244,727.61 CO2 equivalents (US tons). Year? Report 2020 Sustainability Report, likely data for 2020. Use year 2020. Scope2 none. Scope3 none. Output JSON.",
+  "content": "{\n  \"KPI_Entries\": [\n    {\n      \"year\": 2020,\n      \"kpi_name\": \"1\",\n      \"value\": 244727.61,\n      \"unit\": \"US tons CO2e\"\n    }\n  ]\n}",
+  "reasoning_tokens": 57,
+  "total_tokens": 1729,
+  "duration_seconds": 1.403088,
+  "cost_usd": 0.00031335,
+  "finish_reason": "stop",
+  "error": null
+}
+\end{lstlisting}
+{\exampletext \texttt{content} stores the final answer as a JSON string.}
