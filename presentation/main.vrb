@@ -9,9 +9,8 @@
   "reasoning_tokens": 57,
   "total_tokens": 1729,
   "duration_seconds": 1.403088,
-  "cost_usd": 0.00031335,
   "finish_reason": "stop",
   "error": null
 }
 \end{lstlisting}
-{\exampletext \texttt{content} stores the final answer as a JSON string.}
+{\exampletext \texttt{content} stores the final answer as a JSON string. Call cost: \texteuro 0.000289.}

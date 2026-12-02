@@ -171,7 +171,7 @@ information extraction?}
 \author[Regina Pichler, Eliana Tondar]{Regina Pichler, Eliana Tondar}
 \institute[LMU]{Ludwig-Maximilians-Universit\"at M\"unchen \\
 GIST / Master's seminar}
-\date{\today}
+\date{December 3, 2026}
 
 \begin{document}
 
@@ -435,6 +435,8 @@ DeepSeek max   & 0.835 & 0.853 & 0.844 \\
 \end{frame}
 
 
+% Detailed error breakdown hidden in the presentation.
+\iffalse
 \begin{frame}{Errors}
 \begin{columns}[c]
 \begin{column}{0.60\textwidth}
@@ -469,6 +471,7 @@ DeepSeek max   &  92 &  80 & 172 \\
 \end{columns}
 
 \end{frame}
+\fi
 
 \begin{frame}{F1 vs.\ Cost}
 \centering
@@ -487,20 +490,20 @@ DeepSeek max   &  92 &  80 & 172 \\
 \hcell{Model}
   & \hcell{\shortstack[r]{Completion\\tokens (k)}}
   & \hcell{\shortstack[r]{Reasoning\\tokens (k)}}
-  & \hcell{\shortstack[r]{Cost\\(USD)}}
+  & \hcell{\shortstack[r]{Cost\\(EUR)}}
   & \hcell{\shortstack[r]{Time/call (s)\\mean}}
   & \hcell{\shortstack[r]{sentences per\\reasoning trace (mean)}}\\
 \midrule
-Luna none      &    29 &    - & \best{0.22} &  2.4 & -  \\
+Luna none      &    29 &    - & \best{0.20} &  2.4 & -  \\
 \rowcolor{lmulight!60}
-gpt-oss low    &    87 &    44 & 0.31 &  1.6  & 4.5 \\
-gpt-oss medium &   244 &   201 & 0.40 &  2.5 & 16.3 \\
+gpt-oss low    &    87 &    44 & 0.28 &  1.6  & 4.5 \\
+gpt-oss medium &   244 &   201 & 0.37 &  2.5 & 16.3 \\
 \rowcolor{lmulight!60}
-gpt-oss high   & 1{,}907 & 1{,}861 & 1.40 & 11.1 & 177.4 \\
-DeepSeek none  &    46 &     - & 0.69 &  \best{1.2} & - \\
+gpt-oss high   & 1{,}907 & 1{,}861 & 1.29 & 11.1 & 177.4 \\
+DeepSeek none  &    46 &     - & 0.64 &  \best{1.2} & - \\
 \rowcolor{lmulight!60}
-DeepSeek high  &   820 &   790 & 1.63 & 12.4 & 59.3 \\
-DeepSeek max   & 1{,}266 & 1{,}236 & 2.21 & 34.4 & 92.0 \\
+DeepSeek high  &   820 &   790 & 1.50 & 12.4 & 59.3 \\
+DeepSeek max   & 1{,}266 & 1{,}236 & 2.03 & 34.4 & 92.0 \\
 \bottomrule
 \end{tabular}
 \end{frame}
@@ -527,7 +530,7 @@ DeepSeek max   & 1{,}266 & 1{,}236 & 2.21 & 34.4 & 92.0 \\
 ]
   \foreach \y/\value/\heading in {
     0/{0.857}/{DeepSeek high had the highest F1},
-    -1.65/{\$0.31}/{gpt-oss low was the cheapest reasoning run},
+    -1.65/{\texteuro 0.28}/{gpt-oss low was the cheapest reasoning run},
     -3.30/{8.2\%}/{gpt-oss high repeated the prompt most}
   } {
     \fill[lmulight!60] (0,\y) rectangle (13.4,\y-1.37);
@@ -921,12 +924,11 @@ Evaluation & How the model judges earlier steps \\
   "reasoning_tokens": 57,
   "total_tokens": 1729,
   "duration_seconds": 1.403088,
-  "cost_usd": 0.00031335,
   "finish_reason": "stop",
   "error": null
 }
 \end{lstlisting}
-{\exampletext \texttt{content} stores the final answer as a JSON string.}
+{\exampletext \texttt{content} stores the final answer as a JSON string. Call cost: \texteuro 0.000289.}
 \end{frame}
 
 \end{document}
