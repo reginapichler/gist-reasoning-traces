@@ -12,6 +12,7 @@ HTTP status codes are logged by the pipeline itself into ``http_errors.log``.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import pickle
@@ -20,6 +21,7 @@ import shutil
 import statistics
 import tempfile
 import time
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -31,7 +33,6 @@ from climatextract.adapters.litellm_gateway import (
     LiteLLMGatewayEmbeddingHandler,
     LiteLLMGatewayLlmHandler,
 )
-from climatextract.console import contextvars_filename
 from climatextract.data_lake_manager import DataLakeManager
 from climatextract.evaluator import evaluate as evaluate_results
 from climatextract.main import _load_config, extract_and_evaluate
@@ -68,6 +69,22 @@ EMBEDDING_PARALLEL_CALLS = 30
 REASONING_TRACES_DIRNAME = "reasoning_traces"
 PDF_RESULTS_DIRNAME = "pdf_results"
 HTTP_ERRORS_FILENAME = "http_errors.log"
+
+contextvars_pdf: ContextVar[str | None] = ContextVar(
+    "pdf_filename", default=None
+)
+contextvars_page_label: ContextVar[str | None] = ContextVar(
+    "page_label", default=None
+)
+
+
+class PageText(str):
+    """Page text carrying its stable source-page label through prompt creation."""
+
+    def __new__(cls, value: str, page_label: str):
+        instance = super().__new__(cls, value)
+        instance.page_label = page_label
+        return instance
 
 
 # ---------------------------------------------------------------------------
@@ -110,6 +127,7 @@ def reasoning_record(
     end_ns: int | None,
     cost_usd: float | None,
     error: str | None = None,
+    page_label: str | None = None,
 ) -> dict:
     """Build one LLM-call record for a per-PDF reasoning trace.
 
@@ -123,6 +141,7 @@ def reasoning_record(
         end_ns: Call end time in nanoseconds since the Unix epoch.
         cost_usd: Reported USD cost for the call, or ``None``.
         error: Error string if the call failed after all retries.
+        page_label: Stable page label assigned by the retrieval pipeline.
 
     Returns:
         A JSON-serializable dict with timing, tokens, cost, prompt, answer
@@ -137,10 +156,20 @@ def reasoning_record(
     prompt = None
     if isinstance(messages, list) and messages:
         prompt = messages[-1].get("content")
+    prompt_sha256 = (
+        hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+        if isinstance(prompt, str) else None
+    )
+    call_key = "\0".join(
+        (_pdf_basename(pdf), page_label or "", prompt_sha256 or "")
+    )
     return {
+        "call_id": hashlib.sha256(call_key.encode("utf-8")).hexdigest(),
         "pdf": _pdf_basename(pdf),
+        "page_label": page_label,
         "model": model,
         "reasoning_effort": reasoning_effort,
+        "prompt_sha256": prompt_sha256,
         "started_at": (
             datetime.fromtimestamp(start_ns / 1e9, tz=timezone.utc).isoformat()
             if start_ns is not None else None
@@ -288,7 +317,8 @@ class ReasoningRecordingLlmHandler(LiteLLMGatewayLlmHandler):
         Raises:
             Exception: Re-raises gateway errors after writing an error record.
         """
-        pdf = contextvars_filename.get() or "unknown_pdf"
+        pdf = contextvars_pdf.get() or "unknown_pdf"
+        page_label = contextvars_page_label.get()
         start_ns = time.time_ns()
         try:
             response, cost = await super().aget_completion_and_cost(messages)
@@ -299,6 +329,7 @@ class ReasoningRecordingLlmHandler(LiteLLMGatewayLlmHandler):
                     pdf, self.model_name, self.reasoning_effort,
                     messages, None, start_ns, time.time_ns(), None,
                     error=str(error),
+                    page_label=page_label,
                 ),
             )
             raise
@@ -308,6 +339,7 @@ class ReasoningRecordingLlmHandler(LiteLLMGatewayLlmHandler):
                 pdf, self.model_name, self.reasoning_effort,
                 messages, response.model_dump(), start_ns, time.time_ns(),
                 float(cost or 0.0),
+                page_label=page_label,
             ),
         )
         return response, cost
@@ -328,11 +360,11 @@ def pdf_result_path(directory: Path, pdf: str) -> Path:
 
 
 def instrument_pipeline(output_dir: Path) -> None:
-    """Patch the pipeline so each finished PDF is stored as a resume checkpoint.
+    """Patch the pipeline to retain page IDs and per-PDF resume checkpoints.
 
     Wraps ``ValueRetrieverPipeline.retrieve_values_per_doc`` once. The pipeline
-    already sets ``contextvars_filename`` for HTTP-error logging and for the
-    reasoning-trace handler.
+    processes PDFs concurrently, so PDF and page identifiers are passed to the
+    reasoning-trace handler through task-local context variables.
 
     Args:
         output_dir: Base output directory for this model/reasoning level.
@@ -340,9 +372,28 @@ def instrument_pipeline(output_dir: Path) -> None:
     original = ValueRetrieverPipeline.retrieve_values_per_doc
     if getattr(original, "_instrumented", False):
         return
+    original_get_emissions = ValueRetrieverPipeline._get_emissions_from_raw_text
+
+    async def extract_text_from_pages(self, relevant_pages):
+        return [
+            PageText(page.page_content, str(page.page_label))
+            for page in relevant_pages
+        ]
+
+    async def get_emissions_from_raw_text(self, doc_text):
+        page_label = getattr(doc_text, "page_label", None)
+        token = contextvars_page_label.set(page_label)
+        try:
+            return await original_get_emissions(self, doc_text)
+        finally:
+            contextvars_page_label.reset(token)
 
     async def retrieve_values_per_doc(self, filename: str):
-        result = await original(self, filename)
+        token = contextvars_pdf.set(filename)
+        try:
+            result = await original(self, filename)
+        finally:
+            contextvars_pdf.reset(token)
         table_results = result[0]
         if isinstance(table_results, dict) and table_results:
             directory = active_run_dir(output_dir) / PDF_RESULTS_DIRNAME
@@ -351,6 +402,10 @@ def instrument_pipeline(output_dir: Path) -> None:
                 pickle.dump(table_results, file)
         return result
 
+    ValueRetrieverPipeline.extract_text_from_pages = extract_text_from_pages
+    ValueRetrieverPipeline._get_emissions_from_raw_text = (
+        get_emissions_from_raw_text
+    )
     retrieve_values_per_doc._instrumented = True
     ValueRetrieverPipeline.retrieve_values_per_doc = retrieve_values_per_doc
 
