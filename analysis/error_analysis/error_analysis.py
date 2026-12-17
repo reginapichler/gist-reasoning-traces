@@ -76,6 +76,12 @@ def norm_page(value: object) -> str | None:
     return text[:-2] if re.fullmatch(r"\d+\.0", text) else text
 
 
+def json_scalar(value: object) -> object:
+    if value is None or pd.isna(value):
+        return None
+    return value.item() if hasattr(value, "item") else value
+
+
 def load_pages(run_dir: Path) -> tuple[dict, dict]:
     """Return page texts and answer-to-page fallbacks keyed by report."""
     pages: dict[str, list[tuple[str, str]]] = {}
@@ -313,6 +319,131 @@ def add_calls(comparisons: pd.DataFrame, calls: pd.DataFrame) -> pd.DataFrame:
     return comparisons
 
 
+def add_incorrect_values(
+    comparisons: pd.DataFrame,
+    evaluations: pd.DataFrame,
+) -> pd.DataFrame:
+    """Add only fields that differ between gold and output."""
+
+    def differs(expected: object, actual: object) -> bool:
+        if pd.isna(expected) and pd.isna(actual):
+            return False
+        try:
+            return float(expected) != float(actual)
+        except (TypeError, ValueError):
+            return str(expected).strip().casefold() != str(actual).strip().casefold()
+
+    def error_record(row: object) -> dict:
+        if pd.isna(row.extracted_value_from_llm):
+            return {
+                "issue": "missing_output",
+                "context": {
+                    "year": json_scalar(row.year_man),
+                    "scope": json_scalar(row.scope_man),
+                },
+                "wrong_fields": {
+                    "value": {
+                        "expected": json_scalar(row.value_man),
+                        "actual": None,
+                    }
+                },
+            }
+
+        candidates = {
+            "year": (row.year_man, row.extracted_year_from_llm),
+            "scope": (row.scope_man, row.extracted_scope_from_llm),
+            "value": (row.value_man, row.extracted_value_from_llm),
+        }
+        wrong_fields = {
+            field: {
+                "expected": json_scalar(expected),
+                "actual": json_scalar(actual),
+            }
+            for field, (expected, actual) in candidates.items()
+            if differs(expected, actual)
+        }
+        if (
+            pd.notna(row.unit_normalized_match)
+            and not bool(row.unit_normalized_match)
+        ):
+            wrong_fields["unit"] = {
+                "expected": json_scalar(row.unit_man),
+                "actual": json_scalar(row.extracted_unit_from_llm),
+            }
+        return {
+            "issue": "wrong_output",
+            "context": {
+                "year": json_scalar(row.year_man),
+                "scope": json_scalar(row.scope_man),
+            },
+            "wrong_fields": wrong_fields,
+        }
+
+    errors = evaluations[
+        evaluations["value_man"].notna()
+        & evaluations["page_gold"].notna()
+        & ~evaluations["error_value"].eq("true_positive_value")
+    ]
+    lookup = {}
+    for key, group in errors.groupby(["run", "report_key", "page_gold"]):
+        lookup[key] = json.dumps(
+            [error_record(row) for row in group.itertuples(index=False)],
+            ensure_ascii=False,
+        )
+
+    for side in ("baseline", "candidate"):
+        comparisons[f"{side}_incorrect_values"] = [
+            lookup.get(
+                (getattr(row, f"{side}_run"), row.report_key, row.page),
+                "[]",
+            )
+            for row in comparisons.itertuples(index=False)
+        ]
+    return comparisons
+
+
+def changed_comparisons(detail: pd.DataFrame) -> pd.DataFrame:
+    """Keep status changes and identify the actually wrong run."""
+    def format_wrong_fields(value: str) -> str:
+        records = json.loads(value)
+        errors = []
+        for record in records:
+            context = record["context"]
+            fields = [
+                f"{field}: {values['expected']} → "
+                f"{'MISSING' if values['actual'] is None else values['actual']}"
+                for field, values in record["wrong_fields"].items()
+            ]
+            errors.append(
+                f"{context['year']}, Scope {context['scope']}: "
+                + ", ".join(fields)
+            )
+        return " | ".join(errors)
+
+    changed = detail[
+        detail["transition"].isin(["correct_to_wrong", "wrong_to_correct"])
+    ].copy()
+    baseline_is_wrong = changed["transition"].eq("wrong_to_correct")
+    changed["wrong_run"] = changed["baseline_run"].where(
+        baseline_is_wrong,
+        changed["candidate_run"],
+    )
+    changed["correct_run"] = changed["candidate_run"].where(
+        baseline_is_wrong,
+        changed["baseline_run"],
+    )
+    wrong_values = changed[
+        "baseline_incorrect_values"
+    ].where(
+        baseline_is_wrong,
+        changed["candidate_incorrect_values"],
+    )
+    changed["wrong_fields"] = wrong_values.map(format_wrong_fields)
+    return changed.drop(
+        columns=["baseline_incorrect_values", "candidate_incorrect_values"]
+    )
+
+
 def main() -> None:
     for run, config in RUNS.items():
         required = [
@@ -337,9 +468,8 @@ def main() -> None:
     page_outcomes = build_page_outcomes(evaluations)
     detail, summary = compare_pages(page_outcomes)
     detail = add_calls(detail, calls)
-    changed = detail[
-        detail["transition"].isin(["correct_to_wrong", "wrong_to_correct"])
-    ]
+    detail = add_incorrect_values(detail, evaluations)
+    changed = changed_comparisons(detail)
 
     output = OUTPUT / datetime.now().strftime("%Y-%m-%d_%H%M%S")
     output.mkdir(parents=True)
