@@ -1,0 +1,7 @@
+\babel@toc {english}{}\relax 
+\beamer@sectionintoc {1}{Background}{3}{0}{1}
+\beamer@sectionintoc {2}{Setup}{6}{0}{2}
+\beamer@sectionintoc {3}{First Insights}{9}{0}{3}
+\beamer@sectionintoc {4}{Analysis directions}{15}{0}{4}
+\beamer@sectionintoc {5}{Outlook}{29}{0}{5}
+\beamer@sectionintoc {6}{Backup}{33}{1}{6}
