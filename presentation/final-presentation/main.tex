@@ -1,0 +1,442 @@
+%----------------------------------------------------------------------------------------
+%	LMU BEAMER TEMPLATE -- final presentation skeleton
+%	Compile with pdflatex (2 runs)
+%----------------------------------------------------------------------------------------
+
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+%----------------------------------------------------------------------------------------
+%	PACKAGES
+%----------------------------------------------------------------------------------------
+\usepackage[english]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{colortbl}
+
+%----------------------------------------------------------------------------------------
+%	COLORS  (LMU green + calm neutrals)
+%----------------------------------------------------------------------------------------
+\definecolor{lmugreen}{RGB}{0, 136, 58}
+\definecolor{lmudark}{RGB}{0, 84, 36}
+\definecolor{lmulight}{RGB}{229, 243, 235}
+\definecolor{textgray}{RGB}{38, 42, 40}
+\definecolor{midgray}{RGB}{130, 136, 133}
+\definecolor{linegray}{RGB}{215, 219, 217}
+
+\newcommand{\hcell}[1]{\textcolor{white}{\textbf{#1}}}
+\newcommand{\best}[1]{\textbf{\textcolor{lmudark}{#1}}}
+
+\setbeamercolor{normal text}{fg=textgray, bg=white}
+\setbeamercolor{structure}{fg=lmugreen}
+\setbeamercolor{alerted text}{fg=lmudark}
+\setbeamercolor{frametitle}{fg=lmugreen, bg=white}
+\setbeamercolor{title}{fg=white}
+\setbeamercolor{footline text}{fg=midgray}
+\hypersetup{colorlinks=true, linkcolor=lmugreen, urlcolor=lmugreen, citecolor=lmugreen}
+\setbeamerfont{itemize/enumerate subbody}{size=\normalsize}
+\setbeamerfont{itemize/enumerate subsubbody}{size=\normalsize}
+
+%----------------------------------------------------------------------------------------
+%	THEME
+%----------------------------------------------------------------------------------------
+\usetheme{default}
+\beamertemplatenavigationsymbolsempty
+\setbeamertemplate{caption}[numbered]
+\captionsetup{font=scriptsize, labelfont={scriptsize,color=lmugreen}, justification=centering}
+
+% --- Top progress bar ----------------------------------------------------------------
+\setbeamertemplate{headline}{%
+	\begin{tikzpicture}[remember picture, overlay]
+		\fill[linegray] (current page.north west) rectangle ([yshift=-0.12cm]current page.north east);
+		\fill[lmugreen] (current page.north west) rectangle
+			([xshift={\paperwidth*\insertframenumber/\inserttotalframenumber}, yshift=-0.12cm]current page.north west);
+	\end{tikzpicture}%
+}
+
+% --- Frame title ----------------------------------------------------------------------
+\setbeamertemplate{frametitle}{%
+	\vspace{0.55cm}
+	\begin{beamercolorbox}[wd=0.72\paperwidth, ht=1.2ex, dp=0ex, left]{frametitle}
+		\usebeamerfont{frametitle}\insertframetitle
+		\ifx\insertframesubtitle\empty\else
+			\\[-0.4ex]{\usebeamerfont{framesubtitle}\color{midgray}\insertframesubtitle}
+		\fi
+	\end{beamercolorbox}
+	\vspace{-0.1cm}
+	{\color{linegray}\rule{\textwidth}{0.4pt}}%
+}
+\setbeamerfont{frametitle}{size=\fontsize{14}{17}\selectfont, series=\bfseries}
+\setbeamerfont{framesubtitle}{size=\normalsize, series=\normalfont}
+
+\addtobeamertemplate{frametitle}{}{%
+	\begin{tikzpicture}[remember picture, overlay]
+		\node[anchor=north east]
+			at ([xshift=-0.6cm, yshift=-0.35cm]current page.north east)
+			{\includegraphics[height=0.8cm,keepaspectratio]{lmu_logo}};
+	\end{tikzpicture}}
+
+% --- Footer ---------------------------------------------------------------------------
+\setbeamertemplate{footline}{%
+	\leavevmode%
+	\hbox{%
+		\begin{beamercolorbox}[wd=.33\paperwidth, ht=3ex, dp=1.5ex, left, leftskip=1em]{footline text}
+			\usebeamerfont{footline}\insertshortauthor
+		\end{beamercolorbox}%
+		\begin{beamercolorbox}[wd=.34\paperwidth, ht=3ex, dp=1.5ex, center]{footline text}
+			\usebeamerfont{footline}\insertsectionhead
+		\end{beamercolorbox}%
+		\begin{beamercolorbox}[wd=.33\paperwidth, ht=3ex, dp=1.5ex, right, rightskip=1em]{footline text}
+			\usebeamerfont{footline}{\color{lmugreen}\bfseries\insertframenumber}\,/\,\inserttotalframenumber
+		\end{beamercolorbox}%
+	}%
+	\vskip0.2cm
+}
+\setbeamerfont{footline}{size=\fontsize{6}{7}\selectfont}
+
+% --- Lists ----------------------------------------------------------------------------
+\setbeamertemplate{itemize items}[square]
+\setbeamertemplate{itemize item}{\scriptsize\raise0.1ex\hbox{\donotcoloroutermaths$\blacksquare$}}
+\setbeamertemplate{itemize subitem}{\tiny\raise0.2ex\hbox{\donotcoloroutermaths$\blacksquare$}}
+\setbeamercolor{itemize item}{fg=lmugreen}
+\setbeamercolor{itemize subitem}{fg=lmugreen!60!white}
+\setbeamertemplate{enumerate items}[default]
+\setbeamercolor{enumerate item}{fg=lmugreen}
+\setlength{\leftmargini}{1.2em}
+
+% --- Blocks ---------------------------------------------------------------------------
+\setbeamertemplate{blocks}[default]
+\setbeamercolor{block title}{fg=lmudark, bg=lmulight}
+\setbeamercolor{block body}{fg=textgray, bg=lmulight!55!white}
+\setbeamercolor{block title alerted}{fg=white, bg=lmudark}
+\setbeamercolor{block body alerted}{fg=textgray, bg=lmulight!55!white}
+\setbeamerfont{block title}{size=\small, series=\bfseries}
+\newcommand{\axistext}{\fontsize{9.1}{11}\selectfont}
+\newcommand{\exampletext}{\fontsize{9}{10.5}\selectfont}
+
+% --- Section divider ------------------------------------------------------------------
+\setbeamerfont{section title}{size=\Huge, series=\bfseries}
+\AtBeginSection[]{%
+	\begin{frame}[noframenumbering, plain]
+		\begin{tikzpicture}[remember picture, overlay]
+			\fill[lmugreen] (current page.south west) rectangle
+				([xshift=0.9cm]current page.north west);
+			\node[anchor=west, text=lmugreen, font=\fontsize{64}{64}\selectfont\bfseries]
+				at ([xshift=2cm, yshift=0.85cm]current page.west) {\thesection};
+			\node[anchor=north west, text=textgray, font=\Huge\bfseries, align=left, text width=0.72\paperwidth]
+				at ([xshift=2cm, yshift=-0.15cm]current page.west) {\insertsection};
+		\end{tikzpicture}
+	\end{frame}
+}
+
+% --- Outline --------------------------------------------------------------------------
+\setbeamercolor{section in toc}{fg=textgray}
+\setbeamertemplate{section in toc}[sections numbered]
+\setbeamercolor{section number projected}{bg=lmugreen, fg=white}
+\setbeamercolor{item projected}{bg=lmugreen, fg=white}
+
+% Placeholder for slides that still need content.
+\newcommand{\todo}[1]{%
+	\vspace{1.2em}
+	{\color{midgray}\itshape #1\par}%
+}
+
+%----------------------------------------------------------------------------------------
+%	TITLE INFO
+%----------------------------------------------------------------------------------------
+\title[Reasoning Traces]{Reasoning models and reasoning traces}
+\subtitle{What are they and how useful are they for
+information extraction?}
+\author[Regina Pichler, Eliana Tondar]{Regina Pichler, Eliana Tondar}
+\institute[LMU]{Ludwig-Maximilians-Universit\"at M\"unchen \\
+GIST / Master's seminar}
+\date{Final presentation, December 2026}
+
+\begin{document}
+
+%----------------------------------------------------------------------------------------
+%	TITLE PAGE
+%----------------------------------------------------------------------------------------
+\newcommand{\greenblockwidth}{5.2cm}
+\newcommand{\rightblockx}{7.4cm}
+
+{
+\usebackgroundtemplate{\includegraphics[width=\paperwidth]{lmu-background.pdf}}
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{}
+\begin{frame}[plain, noframenumbering]
+	\begin{tikzpicture}[remember picture, overlay]
+		\node[anchor=north west, text width=\greenblockwidth, inner sep=0pt, align=left, text=white]
+			at ([xshift=0.9cm, yshift=-2.2cm]current page.north west)
+			{\hyphenpenalty=10000\exhyphenpenalty=10000\fontsize{20}{24}\selectfont\bfseries\inserttitle\par
+			 \vspace{0.35cm}\rule{1.6cm}{1.5pt}};
+		\node[anchor=north west, text width=8cm, inner sep=0pt, align=left, text=textgray]
+			at ([xshift=\rightblockx, yshift=-2.2cm]current page.north west)
+			{{\color{lmugreen}\large\bfseries\insertsubtitle\par}
+			 \vspace{0.7cm}
+			 {\bfseries\insertauthor\par}
+			 \vspace{0.25cm}
+			 {\footnotesize\insertinstitute\par}
+			 \vspace{0.35cm}
+			 {\footnotesize\color{midgray}\insertdate\par}};
+	\end{tikzpicture}
+\end{frame}
+}
+
+%========================================================================================
+%	0. Agenda
+%========================================================================================
+\begin{frame}{Agenda}
+\begin{enumerate}
+	\item Background and Theory
+	\item Methodology: How we used reasoning models in the GIST pipeline
+	\item Performance in the Pipeline
+	\item Content of the traces
+	\item Why better or worse?
+	\item Variation between pipeline runs
+	\item Conclusion: Does reasoning help and if yes, why?
+	\item Limitations
+\end{enumerate}
+\end{frame}
+
+%========================================================================================
+\section{Background and Theory}
+%========================================================================================
+
+\begin{frame}{What is reasoning?}
+	\todo{To be filled.}
+\end{frame}
+
+\begin{frame}{Why could reasoning be helpful?}
+	\todo{To be filled.}
+\end{frame}
+
+\begin{frame}{What do reasoning traces tell about the model?}
+	\todo{To be filled.}
+\end{frame}
+
+\begin{frame}{Previous work}
+\begin{itemize}
+	\item Performance of reasoning models
+	\item Content of the reasoning traces
+\end{itemize}
+	\todo{Findings from the literature still to be filled.}
+\end{frame}
+
+\begin{frame}{What are cons of using reasoning models?}
+	\todo{To be filled.}
+\end{frame}
+
+%========================================================================================
+\section{Methodology}
+%========================================================================================
+
+\begin{frame}{GIST pipeline}
+	\framesubtitle{Recap: structure}
+\centering
+\begin{tikzpicture}[
+  box/.style={
+    rounded corners=4pt, draw=lmugreen!55, line width=0.9pt,
+    fill=lmulight!55!white, minimum width=2.85cm, minimum height=1.85cm,
+    align=center, font=\normalsize
+  },
+  arr/.style={-{Stealth[length=2.2mm]}, lmugreen, line width=1.15pt},
+  num/.style={
+    circle, fill=lmugreen, text=white, font=\footnotesize\bfseries,
+    inner sep=1pt, minimum size=0.52cm
+  }
+]
+  \node[box] (a) at (0,0) {\textbf{Retrieve}\\[-0.1em]{\footnotesize relevant pages}};
+  \node[box] (b) at (3.55,0) {\textbf{Query LLM}\\[-0.1em]{\footnotesize model + effort}};
+  \node[box] (c) at (7.10,0) {\textbf{Store}\\[-0.1em]{\footnotesize trace, answer, cost}};
+  \node[box] (d) at (10.65,0) {\textbf{Evaluate}\\[-0.1em]{\footnotesize performance + traces}};
+  \node[num] at (a.north) {1};
+  \node[num] at (b.north) {2};
+  \node[num] at (c.north) {3};
+  \node[num] at (d.north) {4};
+  \draw[arr] (a) -- (b);
+  \draw[arr] (b) -- (c);
+  \draw[arr] (c) -- (d);
+\end{tikzpicture}
+
+\vspace{1.1em}
+{\normalsize Same extraction pipeline as before. Reasoning effort is varied per model.\\
+The stored traces are then analysed separately.\par}
+\end{frame}
+
+%========================================================================================
+\section{Performance in the Pipeline}
+%========================================================================================
+
+\begin{frame}{Performance}
+	\todo{Precision, recall, and F1 by model and reasoning level. To be filled.}
+\end{frame}
+
+\begin{frame}{Cost}
+	\todo{To be filled.}
+\end{frame}
+
+\begin{frame}{Trace length}
+	\todo{To be filled.}
+\end{frame}
+
+\begin{frame}{Error types}
+\begin{itemize}
+	\item \textbf{Additional value:} a value is extracted where the gold standard has none
+	\item \textbf{No value:} a gold value is missing from the extraction
+	\item \textbf{Wrong value:} a value is extracted, but it does not match gold
+\end{itemize}
+\vspace{0.7em}
+\begin{block}{Breakdown}
+Separated by model and scope; optionally also by year.
+\end{block}
+	\todo{Counts and plots still to be added.}
+\end{frame}
+
+%========================================================================================
+\section{Content of the traces}
+%========================================================================================
+
+\begin{frame}{Methodology: BERTopic}
+\begin{itemize}
+	\item \textbf{Recap:} cluster reasoning text into topics
+	\item Mid-term unit: individual sentences
+	\item \textbf{Extension:} overlapping clusters instead of single sentences
+	\begin{itemize}
+		\item consecutive sentences are grouped
+		\item neighbouring units share overlap
+	\end{itemize}
+\end{itemize}
+	\todo{Final window size, overlap, and clustering settings still to be filled.}
+\end{frame}
+
+\begin{frame}{Methodology: LLM}
+	\todo{To be filled.}
+\end{frame}
+
+\begin{frame}{Results: BERTopic vs.\ LLM}
+	\todo{Compare topic modelling with BERTopic and with an LLM. To be filled.}
+\end{frame}
+
+\begin{frame}{Limitations of the trace analysis}
+	\todo{To be filled.}
+\end{frame}
+
+%========================================================================================
+\section{Why better or worse?}
+%========================================================================================
+
+\begin{frame}{Methodology: manual labelling}
+\begin{block}{Model comparison}
+\begin{itemize}
+	\item Same model, two reasoning levels
+	\item Same gold page
+	\item One run is correct, the other is wrong
+	\item Compare the two traces for that page
+\end{itemize}
+\end{block}
+	\todo{Labelling scheme and sample size still to be filled.}
+\end{frame}
+
+\begin{frame}{Results: why did reasoning help?}
+	\todo{Reasons visible in the traces when the higher reasoning level was correct. To be filled.}
+\end{frame}
+
+\begin{frame}{When more reasoning made the result worse}
+	\todo{What happened in the traces when the higher reasoning level was wrong? To be filled.}
+\end{frame}
+
+\begin{frame}{Are there differences between models?}
+	\todo{To be filled.}
+\end{frame}
+
+\begin{frame}{Limitations of the comparison}
+	\todo{To be filled.}
+\end{frame}
+
+%========================================================================================
+\section{Variation between pipeline runs}
+%========================================================================================
+
+\begin{frame}{Rerunning the pipeline}
+\begin{itemize}
+	\item Same setup, reasoning on
+	\item Run the pipeline again
+	\item Compare performance, cost, and traces across runs
+\end{itemize}
+	\todo{Results of the repeated runs still to be filled.}
+\end{frame}
+
+%========================================================================================
+\section{Conclusion}
+%========================================================================================
+
+\begin{frame}{Does reasoning help, and if yes, why?}
+	\framesubtitle{Performance within the GIST pipeline}
+	\todo{To be filled.}
+\end{frame}
+
+\begin{frame}{Content of the traces}
+	\todo{To be filled.}
+\end{frame}
+
+\begin{frame}{Possible reasons for better performance}
+	\todo{Reasons that are visible in the traces. To be filled.}
+\end{frame}
+
+\begin{frame}{Is there an optimal reasoning level for this use case?}
+	\todo{To be filled.}
+\end{frame}
+
+%========================================================================================
+\section{Limitations}
+%========================================================================================
+
+\begin{frame}{Model selection}
+\begin{itemize}
+	\item Without visible traces it is hard to tell why a model is better
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Exact content is hard to analyse}
+\begin{itemize}
+	\item The exact content of a trace is hard to analyse
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Results depend on the task}
+\begin{itemize}
+	\item Whether reasoning helps depends on the task
+\end{itemize}
+\end{frame}
+
+\begin{frame}{What really happens inside the model?}
+\begin{itemize}
+	\item It is not certain what really happens inside the model
+\end{itemize}
+\end{frame}
+
+%========================================================================================
+%	Closing
+%========================================================================================
+{
+\usebackgroundtemplate{\includegraphics[width=\paperwidth]{lmu-background.pdf}}
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{}
+\begin{frame}[plain, noframenumbering]
+	\vspace*{3cm}
+	{\color{white}\fontsize{28}{32}\selectfont\bfseries Thank you\par}
+	\vspace{0.25cm}
+	{\color{white}\rule{1.6cm}{1.5pt}\par}
+\end{frame}
+}
+
+\end{document}

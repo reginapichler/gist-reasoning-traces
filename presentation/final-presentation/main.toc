@@ -1,0 +1,9 @@
+\babel@toc {english}{}\relax 
+\beamer@sectionintoc {1}{Background and Theory}{3}{0}{1}
+\beamer@sectionintoc {2}{Methodology}{9}{0}{2}
+\beamer@sectionintoc {3}{Performance in the Pipeline}{11}{0}{3}
+\beamer@sectionintoc {4}{Content of the traces}{16}{0}{4}
+\beamer@sectionintoc {5}{Why better or worse?}{21}{0}{5}
+\beamer@sectionintoc {6}{Variation between pipeline runs}{27}{0}{6}
+\beamer@sectionintoc {7}{Conclusion}{29}{0}{7}
+\beamer@sectionintoc {8}{Limitations}{34}{0}{8}
